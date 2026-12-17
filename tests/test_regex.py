@@ -72,6 +72,55 @@ def test_api_key_detection():
     assert len(dets) == 1
 
 
+# Fake keys below are built by concatenation so secret scanners do not
+# flag the test fixtures as real credentials.
+def test_stripe_key_detection():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    for key in (
+        "sk_" + "live_51H7exampleFakeKey1234567890abcd",
+        "rk_" + "live_51H7exampleFakeKey1234567890abcd",
+        "sk_" + "test_51H7exampleFakeKey1234567890abcd",
+    ):
+        dets = detector.detect(f"Key: {key}")
+        assert len(dets) == 1
+        assert dets[0].value == key
+
+
+def test_slack_token_detection():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    for key in (
+        "xox" + "b-123456789012-1234567890123-AbCdEfGhIjKlMnOpQrStUv",
+        "xox" + "p-123456789012-123456789012-1234567890123-abcdef0123456789abcdef0123456789",
+        "xox" + "a-123456789012-1234567890123-AbCdEfGhIjKlMnOpQrStUv",
+        "xox" + "s-123456789012-1234567890123-AbCdEfGhIjKlMnOpQrStUv",
+    ):
+        dets = detector.detect(f"Token: {key}")
+        assert len(dets) == 1
+        assert dets[0].value == key
+
+
+def test_google_api_key_detection():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    key = "AIza" + "SyA1234567890abcdefghijklmnopqrstuv"
+    dets = detector.detect(f"Key: {key}")
+    assert len(dets) == 1
+    assert dets[0].value == key
+
+
+def test_hugging_face_token_detection():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    key = "hf_" + "abcdefghijklmnopqrstuvwxyzABCDEFGHIJ"
+    dets = detector.detect(f"Token: {key}")
+    assert len(dets) == 1
+    assert dets[0].value == key
+
+
+def test_short_key_lookalikes_not_detected():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    text = "sk_live_short xoxb-short AIzaTooShort hf_short"
+    assert detector.detect(text) == []
+
+
 def test_no_false_positives_on_clean_text():
     detector = RegexDetector()
     text = "The weather is nice today."
