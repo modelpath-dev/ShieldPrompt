@@ -93,6 +93,7 @@ def test_slack_token_detection():
         "xox" + "p-123456789012-123456789012-1234567890123-abcdef0123456789abcdef0123456789",
         "xox" + "a-123456789012-1234567890123-AbCdEfGhIjKlMnOpQrStUv",
         "xox" + "s-123456789012-1234567890123-AbCdEfGhIjKlMnOpQrStUv",
+        "xapp" + "-1-A0123456789-1234567890123-abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
     ):
         dets = detector.detect(f"Token: {key}")
         assert len(dets) == 1
@@ -117,7 +118,7 @@ def test_hugging_face_token_detection():
 
 def test_short_key_lookalikes_not_detected():
     detector = RegexDetector(entities={EntityType.API_KEY})
-    text = "sk_live_short xoxb-short AIzaTooShort hf_short"
+    text = "sk_live_short xoxb-short xapp-short AIzaTooShort hf_short"
     assert detector.detect(text) == []
 
 

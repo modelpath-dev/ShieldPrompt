@@ -134,8 +134,9 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
             r"|gh[pousr]_[A-Za-z0-9]{36,}"
             # Stripe secret/restricted keys use underscores, so the sk- form misses them.
             r"|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}"
-            # Slack bot/user/app/session tokens.
+            # Slack bot/user/app/session tokens, plus Socket Mode app-level tokens.
             r"|xox[bpas]-[A-Za-z0-9-]{10,}"
+            r"|xapp-[A-Za-z0-9-]{10,}"
             # Google API keys are AIza followed by exactly 35 characters.
             r"|AIza[0-9A-Za-z_-]{35}"
             # Hugging Face access tokens.
