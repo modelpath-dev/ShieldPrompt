@@ -5,14 +5,14 @@ propose changes and how maintainers cut releases.
 
 ## Workflow
 
-All changes land through pull requests — direct pushes to `main` are blocked
-by branch protection. Every PR must be approved by a maintainer before it can
-be merged.
+All changes land through pull requests into `stage`. `stage` is promoted to
+`main` for each release. Every PR must be approved by a maintainer before it
+can be merged.
 
 1. **Fork** the repo (or create a branch if you have write access).
-2. **Create a branch** off `main`:
+2. **Create a branch** off `stage`:
    ```bash
-   git checkout -b feat/short-description
+   git checkout -b feat/short-description origin/stage
    ```
 3. **Install dev dependencies** in a virtualenv:
    ```bash
@@ -27,7 +27,7 @@ be merged.
    pytest -q
    ```
 6. **Commit** with a clear message describing the *why*, not just the *what*.
-7. **Push** and **open a PR** against `main`. Fill in the PR description with
+7. **Push** and **open a PR** against `stage`. Fill in the PR description with
    what changed and how to verify it.
 8. Wait for review. A maintainer must approve before the PR can be merged.
 
@@ -43,8 +43,7 @@ be merged.
 ## Reporting bugs / security issues
 
 - **Bugs** — open a GitHub issue with a minimal reproduction.
-- **Security issues** — please email the maintainer privately first instead
-  of opening a public issue.
+- **Security issues** — report them privately, see [SECURITY.md](SECURITY.md).
 
 ---
 

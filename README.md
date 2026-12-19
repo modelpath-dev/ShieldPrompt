@@ -1,5 +1,9 @@
 # ShieldPrompt
 
+[![tests](https://github.com/modelpath-dev/ShieldPrompt/actions/workflows/tests.yml/badge.svg)](https://github.com/modelpath-dev/ShieldPrompt/actions/workflows/tests.yml)
+[![pypi](https://img.shields.io/pypi/v/shieldprompt)](https://pypi.org/project/shieldprompt/)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 **Stop leaking personal data to LLMs.**
 
 <p align="center">
@@ -60,13 +64,41 @@ ShieldPrompt ships as:
 
 ## Getting started
 
+### Try it without an API key
+
+This example detects email addresses locally and restores them in a synthetic
+reply. It uses no NER model, external service, or saved vault.
+
+```bash
+git clone https://github.com/modelpath-dev/ShieldPrompt
+cd ShieldPrompt
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/python examples/roundtrip.py
+```
+
+```text
+Original:       Send the receipt to alice@example.com.
+Masked prompt:  Send the receipt to [EMAIL_ADDRESS_1].
+Example reply:  I'll send the receipt to [EMAIL_ADDRESS_1].
+Restored:       I'll send the receipt to alice@example.com.
+```
+
+The [complete example](examples/roundtrip.py) uses a separate in-memory vault
+and only the email detector. Installation downloads Python dependencies; the
+demo itself runs offline. It is not a test of name detection or a guarantee
+that arbitrary text is free of sensitive data.
+
 See **[SETUP.md](SETUP.md)** for installation, Claude Code integration, CLI
 usage, the Python API, and troubleshooting.
 
 ## Contributing
 
 See **[CONTRIBUTING.md](CONTRIBUTING.md)**. All changes land through pull
-requests reviewed by the project owner.
+requests into `stage`, reviewed by the project owner. The
+[good first issues](https://github.com/modelpath-dev/ShieldPrompt/labels/good%20first%20issue)
+are a good place to start. Data it missed, or an integration you'd like, goes in
+[Discussions](https://github.com/modelpath-dev/ShieldPrompt/discussions).
 
 ## License
 
