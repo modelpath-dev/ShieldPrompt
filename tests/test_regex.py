@@ -1,7 +1,7 @@
 """Tests for the regex detection engine."""
 
 from shieldprompt.detector.regex_engine import RegexDetector
-from shieldprompt.entities import EntityType
+from shieldprompt.entities import DEFAULT_ENTITIES, REGEX_ENTITIES, EntityType
 
 
 def test_email_detection():
@@ -184,3 +184,86 @@ def test_aadhaar_invalid_check_digit():
     # Same digits with the check digit changed: not a valid Aadhaar.
     assert len(detector.detect("Number: 2345 6789 0123")) == 0
     assert len(detector.detect("Number: 234567890123")) == 0
+
+
+def test_uk_ni_number_detection():
+    detector = RegexDetector(entities={EntityType.UK_NI_NUMBER})
+    text = "NI number: AB123456C"
+    dets = detector.detect(text)
+    assert len(dets) == 1
+    assert dets[0].entity_type == EntityType.UK_NI_NUMBER
+    assert dets[0].value == "AB123456C"
+
+
+def test_uk_ni_number_grouped_detection():
+    detector = RegexDetector(entities={EntityType.UK_NI_NUMBER})
+    text = "NI number: AB 12 34 56 C"
+    dets = detector.detect(text)
+    assert len(dets) == 1
+    assert dets[0].entity_type == EntityType.UK_NI_NUMBER
+    assert dets[0].value == "AB 12 34 56 C"
+
+
+def test_uk_ni_number_suffix_range():
+    detector = RegexDetector(entities={EntityType.UK_NI_NUMBER})
+    # The final letter runs A-D only.
+    assert len(detector.detect("NI: AB123456D")) == 1
+    assert len(detector.detect("NI: AB123456E")) == 0
+    # The suffix is required.
+    assert len(detector.detect("NI: AB123456")) == 0
+
+
+def test_uk_ni_number_invalid_prefix_letters():
+    detector = RegexDetector(entities={EntityType.UK_NI_NUMBER})
+    # D, F, I, Q, U and V are not used in either prefix position.
+    for letter in "DFIQUV":
+        assert len(detector.detect(f"NI: {letter}B123456C")) == 0
+        assert len(detector.detect(f"NI: A{letter}123456C")) == 0
+    # O is only disallowed in the second position.
+    assert len(detector.detect("NI: AO123456C")) == 0
+    assert len(detector.detect("NI: OA123456C")) == 1
+
+
+def test_uk_ni_number_banned_prefix_pairs():
+    detector = RegexDetector(entities={EntityType.UK_NI_NUMBER})
+    # These pairs are never issued even though each letter is allowed alone.
+    for pair in ("BG", "GB", "KN", "NK", "NT", "TN", "ZZ"):
+        assert len(detector.detect(f"NI: {pair}123456C")) == 0
+        assert len(detector.detect(f"NI: {pair} 12 34 56 C")) == 0
+
+
+def test_uk_ni_number_wrong_digit_counts():
+    detector = RegexDetector(entities={EntityType.UK_NI_NUMBER})
+    assert len(detector.detect("NI: AB12345C")) == 0
+    assert len(detector.detect("NI: AB1234567C")) == 0
+    # The grouped form must be grouped as 2-2-2.
+    assert len(detector.detect("NI: AB 123 45 56 C")) == 0
+    assert len(detector.detect("NI: AB 12 34 56C")) == 0
+
+
+def test_uk_ni_number_no_match_inside_longer_token():
+    detector = RegexDetector(entities={EntityType.UK_NI_NUMBER})
+    assert len(detector.detect("Code XAB123456C here")) == 0
+    assert len(detector.detect("Code AB123456C9 here")) == 0
+    assert len(detector.detect("Code XAB 12 34 56 C here")) == 0
+
+
+def test_uk_ni_number_no_match_on_lowercase():
+    detector = RegexDetector(entities={EntityType.UK_NI_NUMBER})
+    assert len(detector.detect("NI: ab123456c")) == 0
+
+
+def test_uk_ni_number_registered_and_filterable():
+    assert EntityType.UK_NI_NUMBER in REGEX_ENTITIES
+    assert EntityType.UK_NI_NUMBER in DEFAULT_ENTITIES
+
+    text = "Email alice@test.com, NI number AB123456C"
+    detector = RegexDetector(entities={EntityType.EMAIL_ADDRESS})
+    dets = detector.detect(text)
+    assert len(dets) == 1
+    assert dets[0].entity_type == EntityType.EMAIL_ADDRESS
+
+    detector = RegexDetector(entities={EntityType.UK_NI_NUMBER})
+    dets = detector.detect(text)
+    assert len(dets) == 1
+    assert dets[0].entity_type == EntityType.UK_NI_NUMBER

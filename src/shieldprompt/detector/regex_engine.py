@@ -148,6 +148,15 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
         _verhoeff_check,
     ),
     (
+        EntityType.UK_NI_NUMBER,
+        re.compile(
+            r"\b(?!(?:BG|GB|KN|NK|NT|TN|ZZ))"
+            r"[ABCEGHJKLMNOPRSTWXYZ][ABCEGHJKLMNPRSTWXYZ]"
+            r"(?:\d{6}[A-D]| \d{2} \d{2} \d{2} [A-D])\b"
+        ),
+        None,
+    ),
+    (
         EntityType.IP_ADDRESS,
         re.compile(
             r"\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}"
