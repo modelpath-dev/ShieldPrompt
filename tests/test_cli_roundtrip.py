@@ -163,3 +163,13 @@ def test_vault_file_permissions_are_owner_only(tmp_path, monkeypatch):
     if os.name == "posix":
         mode = stat.S_IMODE(vault_path.stat().st_mode)
         assert mode == 0o600, f"expected 0o600, got {oct(mode)}"
+
+
+def test_version_flag(capsys):
+    import pytest
+    from shieldprompt import __version__
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--version"])
+    assert exc.value.code == 0
+    assert __version__ in capsys.readouterr().out

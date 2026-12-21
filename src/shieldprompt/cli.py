@@ -23,6 +23,7 @@ import tempfile
 import sys
 from pathlib import Path
 
+from . import __version__
 from .entities import EntityType
 from .shield import Shield
 from .vault import Vault
@@ -101,6 +102,9 @@ def _build_parser(prog: str = "shieldprompt") -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=prog,
         description="Mask or unmask PII in text.",
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {__version__}"
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
