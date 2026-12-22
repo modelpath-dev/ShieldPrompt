@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from shieldprompt import cli
 
 
@@ -163,3 +165,27 @@ def test_vault_file_permissions_are_owner_only(tmp_path, monkeypatch):
     if os.name == "posix":
         mode = stat.S_IMODE(vault_path.stat().st_mode)
         assert mode == 0o600, f"expected 0o600, got {oct(mode)}"
+
+
+@pytest.mark.parametrize(
+    ("program", "entrypoint"),
+    [("shieldprompt", cli.main), ("pii", cli.pii_main), ("retrace", cli.retrace_main)],
+)
+def test_version_flag(program, entrypoint, monkeypatch, capsys):
+    from shieldprompt import __version__
+    from shieldprompt.detector.ner_engine import NERDetector
+
+    def unexpected_work(*args, **kwargs):
+        pytest.fail("--version must not read input, load NER or connect to a network")
+
+    monkeypatch.setattr("sys.argv", [program, "--version"])
+    monkeypatch.setattr(cli, "_get_text", unexpected_work)
+    monkeypatch.setattr(NERDetector, "_load", unexpected_work)
+    monkeypatch.setattr("socket.socket.connect", unexpected_work)
+
+    with pytest.raises(SystemExit) as exc:
+        entrypoint()
+    assert exc.value.code == 0
+    output = capsys.readouterr()
+    assert output.out == f"{program} {__version__}\n"
+    assert output.err == ""

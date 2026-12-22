@@ -23,6 +23,7 @@ import tempfile
 import sys
 from pathlib import Path
 
+from . import __version__
 from .entities import EntityType
 from .shield import Shield
 from .vault import Vault
@@ -102,10 +103,15 @@ def _build_parser(prog: str = "shieldprompt") -> argparse.ArgumentParser:
         prog=prog,
         description="Mask or unmask PII in text.",
     )
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {__version__}"
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     # --- mask ---
     mask_p = sub.add_parser("mask", aliases=["pii"], help="Mask PII in text")
+    # Short entry points prepend their subcommand before parsing options.
+    mask_p.add_argument("--version", action="version", version=f"{prog} {__version__}")
     mask_p.add_argument("text", nargs="?", help="Text to mask (or pipe via stdin)")
     mask_p.add_argument("--file", "-f", help="Read text from file")
     mask_p.add_argument(
@@ -129,6 +135,7 @@ def _build_parser(prog: str = "shieldprompt") -> argparse.ArgumentParser:
         aliases=["retrace", "restore"],
         help="Unmask tokens back to real values",
     )
+    unmask_p.add_argument("--version", action="version", version=f"{prog} {__version__}")
     unmask_p.add_argument("text", nargs="?", help="Text to unmask (or pipe via stdin)")
     unmask_p.add_argument("--file", "-f", help="Read text from file")
     unmask_p.add_argument("--vault", "-v", help="Path to vault JSON file")
