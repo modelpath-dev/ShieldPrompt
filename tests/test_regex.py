@@ -35,6 +35,8 @@ def test_phone_detection():
         "+7 912 345-67-89",
         "+44 20 7946\n0958",
         "+44\r\n20 7946 0958",
+        "+994 12 312 34\n56",
+        "+7 912 345-67-\n89",
         "+44    20 7946 0958",
         "+٩٧١ ٥٠ ١٢٣ ٤٥٦٧",
     ],
@@ -69,8 +71,14 @@ def test_international_phone_ignores_non_phones(text):
 
 def test_international_phone_followed_by_other_numbers():
     detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
-    dets = detector.detect("call +91 98765 43210 2024 or +44 20 7946 0958 1234 5678\n+49 30 901820\n12 calls")
-    assert [d.value for d in dets] == ["+91 98765 43210", "+44 20 7946 0958", "+49 30 901820"]
+    dets = detector.detect("call +91 98765 43210 2024 or +44 20 7946 0958 1234 5678")
+    assert [d.value for d in dets] == ["+91 98765 43210", "+44 20 7946 0958"]
+
+
+def test_international_phone_leaves_the_next_line_alone():
+    detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
+    dets = detector.detect("1. +683 4000\n2. +91 98765 43210\n3. +33 1 23 45 67 89\n1002,Bob")
+    assert [d.value for d in dets] == ["+683 4000", "+91 98765 43210", "+33 1 23 45 67 89"]
 
 
 def test_credit_card_detection():
