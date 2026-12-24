@@ -122,8 +122,11 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
     (
         EntityType.PHONE_NUMBER,
         re.compile(
-            # 8 to 15 digits, and it never stops in the middle of a group
-            r"(?<![\w+])\+[2-9](?:[ \t\xa0.()/-]{0,3}[0-9]){7,14}(?![0-9])"
+            # Outside North America: a plus, the country code and up to 15 digits in all. Line
+            # breaks only count in the first ten digits, so a number that ends a line doesn't run
+            # into the next one. The date is for diffs, where an added line starts with a plus.
+            r"(?<!\d)\+(?![01]|20\d\d-\d\d-\d\d)(?:\d\d|7)"
+            r"(?:[\s.()/-]*\d){5,8}(?:[ \t.()/-]*\d){0,5}(?!\d)"
         ),
         None,
     ),

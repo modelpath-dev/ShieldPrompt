@@ -24,7 +24,20 @@ def test_phone_detection():
 
 @pytest.mark.parametrize(
     "number",
-    ["+44 20 7946 0958", "+91 98765 43210", "+49-30-901820", "+81.3.1234.5678", "+61 (2) 9876 5432", "+33 (0)1 23 45 67 89"],
+    [
+        "+44 20 7946 0958",
+        "+91 98765 43210",
+        "+49-30-901820",
+        "+81.3.1234.5678",
+        "+61 (2) 9876 5432",
+        "+33 (0)1 23 45 67 89",
+        "+690 3101",
+        "+7 912 345-67-89",
+        "+44 20 7946\n0958",
+        "+44\r\n20 7946 0958",
+        "+44    20 7946 0958",
+        "+٩٧١ ٥٠ ١٢٣ ٤٥٦٧",
+    ],
 )
 def test_international_phone_detection(number):
     detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
@@ -32,9 +45,22 @@ def test_international_phone_detection(number):
     assert [d.value for d in dets] == [number]
 
 
+@pytest.mark.parametrize("before", ["T", "+", "tel:", "wa.me/"])
+def test_international_phone_stuck_to_other_text(before):
+    detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
+    assert [d.value for d in detector.detect(f"{before}+44 20 7946 0958")] == ["+44 20 7946 0958"]
+
+
 @pytest.mark.parametrize(
     "text",
-    ["order 44 20 7946 0958 shipped", "version +1.2 released", "net +12 34 points", "id a+44 20 7946 0958", "+44207946095812345678"],
+    [
+        "order 44 20 7946 0958 shipped",
+        "version +1.2 released",
+        "net +12 34 points",
+        "+44207946095812345678",
+        "offset +3.14159265",
+        "+2024-10-12 fixed the header",
+    ],
 )
 def test_international_phone_ignores_non_phones(text):
     detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
