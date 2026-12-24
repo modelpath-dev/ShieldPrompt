@@ -210,7 +210,7 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
         EntityType.PRIVATE_KEY,
         re.compile(
             r"-----BEGIN ((?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY)-----"
-            r"[\s\S]*?"
+            r"(?:(?!-----)[\s\S])*"
             r"-----END \1-----"
         ),
         None,

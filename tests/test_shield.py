@@ -98,7 +98,7 @@ def test_names_with_the_real_model():
 
 
 def test_private_key_block_roundtrip_keeps_line_breaks():
-    shield = _shield(entities={EntityType.PRIVATE_KEY}, use_ner=False)
+    shield = _shield(use_ner=False)
     block = "-----BEGIN RSA PRIVATE KEY-----\nZmFrZWZha2U=\nZmFrZQ==\n-----END RSA PRIVATE KEY-----"
     text = f"key:\n{block}\nthanks"
     masked = shield.mask(text)
