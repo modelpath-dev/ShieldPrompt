@@ -1,5 +1,7 @@
 """Tests for the regex detection engine."""
 
+import pytest
+
 from shieldprompt.detector.regex_engine import RegexDetector
 from shieldprompt.entities import DEFAULT_ENTITIES, REGEX_ENTITIES, EntityType
 
@@ -49,6 +51,21 @@ def test_ip_detection():
     text = "Server at 192.168.1.100 and 10.0.0.1"
     dets = detector.detect(text)
     assert len(dets) == 2
+
+
+@pytest.mark.parametrize("kind", ["RSA PRIVATE KEY", "EC PRIVATE KEY", "OPENSSH PRIVATE KEY", "PRIVATE KEY"])
+def test_private_key_block_is_detected(kind):
+    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
+    block = f"-----BEGIN {kind}-----\nZmFrZWZha2VmYWtl\nZmFrZWZha2U=\n-----END {kind}-----"
+    dets = detector.detect(f"before\n{block}\nafter")
+    assert [d.value for d in dets] == [block]
+
+
+def test_public_key_and_certificate_are_left_alone():
+    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
+    for kind in ("PUBLIC KEY", "CERTIFICATE", "RSA PUBLIC KEY"):
+        text = f"-----BEGIN {kind}-----\nZmFrZQ==\n-----END {kind}-----"
+        assert detector.detect(text) == [], kind
 
 
 def test_url_detection():

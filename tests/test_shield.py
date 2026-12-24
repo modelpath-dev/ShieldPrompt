@@ -95,3 +95,13 @@ def test_names_with_the_real_model():
     masked = shield.mask(text)
     assert masked == "[PERSON_1] works at [ORGANIZATION_1] in [LOCATION_1]."
     assert shield.unmask(masked) == text
+
+
+def test_private_key_block_roundtrip_keeps_line_breaks():
+    shield = _shield(entities={EntityType.PRIVATE_KEY}, use_ner=False)
+    block = "-----BEGIN RSA PRIVATE KEY-----\nZmFrZWZha2U=\nZmFrZQ==\n-----END RSA PRIVATE KEY-----"
+    text = f"key:\n{block}\nthanks"
+    masked = shield.mask(text)
+    assert "ZmFrZWZha2U=" not in masked
+    assert "[PRIVATE_KEY_1]" in masked
+    assert shield.unmask(masked) == text

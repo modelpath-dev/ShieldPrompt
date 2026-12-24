@@ -205,6 +205,16 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
         ),
         None,
     ),
+    (
+        # Whole PEM block from BEGIN to the matching END; PUBLIC KEY and CERTIFICATE don't match.
+        EntityType.PRIVATE_KEY,
+        re.compile(
+            r"-----BEGIN ((?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY)-----"
+            r"[\s\S]*?"
+            r"-----END \1-----"
+        ),
+        None,
+    ),
     # Conservatively cover common numeric birth dates even without a label.
     (
         EntityType.DATE_OF_BIRTH,
