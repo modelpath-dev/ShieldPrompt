@@ -1,5 +1,8 @@
 """Tests for the regex detection engine."""
 
+import base64
+import json
+
 from shieldprompt.detector.regex_engine import RegexDetector
 from shieldprompt.entities import DEFAULT_ENTITIES, REGEX_ENTITIES, EntityType
 
@@ -49,6 +52,30 @@ def test_ip_detection():
     text = "Server at 192.168.1.100 and 10.0.0.1"
     dets = detector.detect(text)
     assert len(dets) == 2
+
+
+def _fake_jwt(header: dict) -> str:
+    def b64(obj: dict) -> str:
+        raw = json.dumps(obj, separators=(",", ":")).encode()
+        return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+    return f"{b64(header)}.{b64({'sub': 'user-1'})}.c2lnbmF0dXJl"
+
+
+def test_jwt_detection():
+    detector = RegexDetector(entities={EntityType.JWT})
+    token = _fake_jwt({"alg": "HS256", "typ": "JWT"})
+    text = f'curl -H "Authorization: Bearer {token}" https://example.com'
+    dets = detector.detect(text)
+    assert [d.value for d in dets] == [token]
+
+
+def test_jwt_validator_rejects_lookalikes():
+    detector = RegexDetector(entities={EntityType.JWT})
+    no_alg = _fake_jwt({"typ": "JWT"})
+    not_json = "eyJub3Rqc29u.eyJzdWIiOiJ4In0.c2ln"
+    for text in (no_alg, not_json, "eyJhbGciOiJIUzI1NiJ9.onlytwo", "version 1.2.3"):
+        assert detector.detect(text) == [], text
 
 
 def test_url_detection():

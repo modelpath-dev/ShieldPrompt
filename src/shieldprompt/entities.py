@@ -18,6 +18,7 @@ class EntityType(str, Enum):
     URL = "URL"
     AWS_KEY = "AWS_KEY"
     API_KEY = "API_KEY"
+    JWT = "JWT"
 
     # NER-detected (contextual)
     PERSON = "PERSON"
@@ -42,6 +43,7 @@ REGEX_ENTITIES = {
     EntityType.URL,
     EntityType.AWS_KEY,
     EntityType.API_KEY,
+    EntityType.JWT,
 }
 
 NER_ENTITIES = {
@@ -64,6 +66,7 @@ DEFAULT_ENTITIES = {
     EntityType.IP_ADDRESS,
     EntityType.AWS_KEY,
     EntityType.API_KEY,
+    EntityType.JWT,
     EntityType.PERSON,
     EntityType.ORGANIZATION,
     EntityType.LOCATION,
