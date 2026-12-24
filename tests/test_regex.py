@@ -24,7 +24,7 @@ def test_phone_detection():
 
 @pytest.mark.parametrize(
     "number",
-    ["+44 20 7946 0958", "+91 98765 43210", "+49-30-901820", "+81.3.1234.5678", "+61 (2) 9876 5432"],
+    ["+44 20 7946 0958", "+91 98765 43210", "+49-30-901820", "+81.3.1234.5678", "+61 (2) 9876 5432", "+33 (0)1 23 45 67 89"],
 )
 def test_international_phone_detection(number):
     detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
@@ -34,11 +34,17 @@ def test_international_phone_detection(number):
 
 @pytest.mark.parametrize(
     "text",
-    ["order 44 20 7946 0958 shipped", "version +1.2 released", "net +12 34 points", "id a+44 20 7946 0958", "+44 20 7946 0958 1234 5678"],
+    ["order 44 20 7946 0958 shipped", "version +1.2 released", "net +12 34 points", "id a+44 20 7946 0958", "+44207946095812345678"],
 )
 def test_international_phone_ignores_non_phones(text):
     detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
     assert detector.detect(text) == []
+
+
+def test_international_phone_followed_by_other_numbers():
+    detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
+    dets = detector.detect("call +91 98765 43210 2024 or +44 20 7946 0958 1234 5678\n+49 30 901820\n12 calls")
+    assert [d.value for d in dets] == ["+91 98765 43210", "+44 20 7946 0958", "+49 30 901820"]
 
 
 def test_credit_card_detection():

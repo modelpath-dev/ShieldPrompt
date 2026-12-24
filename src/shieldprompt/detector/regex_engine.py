@@ -88,11 +88,6 @@ _VERHOEFF_P = [
 ]
 
 
-def _intl_phone_check(number: str) -> bool:
-    # E.164 allows at most 15 digits; fewer than 8 is too short to be a phone number.
-    return 8 <= sum(c.isdigit() for c in number) <= 15
-
-
 def _verhoeff_check(number: str) -> bool:
     """Validate a 12-digit Aadhaar number using its Verhoeff check digit."""
     digits = [int(d) for d in number if d.isdigit()]
@@ -127,9 +122,10 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
     (
         EntityType.PHONE_NUMBER,
         re.compile(
-            r"(?<![\w+])\+[2-9]\d{0,2}(?:[\s\-.]?\(?\d{1,5}\)?){2,5}(?!\d)"
+            # 8 to 15 digits, and it never stops in the middle of a group
+            r"(?<![\w+])\+[2-9](?:[ \t\xa0.()/-]{0,3}[0-9]){7,14}(?![0-9])"
         ),
-        _intl_phone_check,
+        None,
     ),
     (
         EntityType.CREDIT_CARD,
