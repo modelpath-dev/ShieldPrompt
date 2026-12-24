@@ -56,39 +56,6 @@ def test_ip_detection():
     assert len(dets) == 2
 
 
-def test_ipv6_detection():
-    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
-    text = "host 2001:db8::8a2e:370:7334 and [2001:db8::1]:8080 and 2001:db8:0:0:0:0:0:2."
-    values = [d.value for d in detector.detect(text)]
-    assert values == ["2001:db8::8a2e:370:7334", "2001:db8::1", "2001:db8:0:0:0:0:0:2"]
-
-
-def test_ipv6_less_common_forms():
-    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
-    for ip in (
-        "::ffff:c000:201",
-        "64:ff9b::c000:201",
-        "5f00::1234",
-        "2001:db8:1:2:3:4:5::",
-        "2001:db8:1:2:3:4:192.0.2.1",
-    ):
-        assert ip in [d.value for d in detector.detect(f"from {ip} today")], ip
-
-
-def test_ipv6_ignores_lookalikes():
-    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
-    for text in (
-        "Meeting at 12:30:45 today",
-        "MAC 00:1A:2B:3C:4D:5E",
-        "use std::vector<int>",
-        "label :: separator",
-        "ratio 1:2:3",
-        "nums[::2] and s[1::2]",
-        "A::B or cafe::bad",
-    ):
-        assert detector.detect(text) == [], text
-
-
 def _fake_jwt(header: dict) -> str:
     def b64(obj: dict) -> str:
         raw = json.dumps(obj, separators=(",", ":")).encode()
@@ -127,6 +94,39 @@ def test_jwt_validator_rejects_lookalikes():
     shortened = "eyJhbGciOiJIUzI1NiJ9..."
     for text in (no_alg, not_json, nested, two_parts, shortened, "version 1.2.3"):
         assert detector.detect(text) == [], text[:80]
+
+
+def test_ipv6_detection():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    text = "host 2001:db8::8a2e:370:7334 and [2001:db8::1]:8080 and 2001:db8:0:0:0:0:0:2."
+    values = [d.value for d in detector.detect(text)]
+    assert values == ["2001:db8::8a2e:370:7334", "2001:db8::1", "2001:db8:0:0:0:0:0:2"]
+
+
+def test_ipv6_less_common_forms():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    for ip in (
+        "::ffff:c000:201",
+        "64:ff9b::c000:201",
+        "5f00::1234",
+        "2001:db8:1:2:3:4:5::",
+        "2001:db8:1:2:3:4:192.0.2.1",
+    ):
+        assert ip in [d.value for d in detector.detect(f"from {ip} today")], ip
+
+
+def test_ipv6_ignores_lookalikes():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    for text in (
+        "Meeting at 12:30:45 today",
+        "MAC 00:1A:2B:3C:4D:5E",
+        "use std::vector<int>",
+        "label :: separator",
+        "ratio 1:2:3",
+        "nums[::2] and s[1::2]",
+        "A::B or cafe::bad",
+    ):
+        assert detector.detect(text) == [], text
 
 
 @pytest.mark.parametrize("kind", ["RSA PRIVATE KEY", "EC PRIVATE KEY", "OPENSSH PRIVATE KEY", "PRIVATE KEY"])

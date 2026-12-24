@@ -52,6 +52,17 @@ class Detection:
     score: float = 1.0
 
 
+def _jwt_check(token: str) -> bool:
+    """True if the first JWT part decodes (base64url) to a JSON object with an `alg` key."""
+    header = token.split(".", 1)[0]
+    try:
+        decoded = base64.urlsafe_b64decode(header + "=" * (-len(header) % 4))
+        parsed = json.loads(decoded)
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(parsed, dict) and "alg" in parsed
+
+
 # Ranges with addresses in use (IANA). `nums[1::2]`, `A::B` and `cafe::bad` also parse as
 # addresses, but fall outside them.
 _IPV6_RANGES = [
@@ -75,17 +86,6 @@ def _ipv6_check(candidate: str) -> bool:
     except ValueError:
         return False
     return any(ip in net for net in _IPV6_RANGES)
-
-
-def _jwt_check(token: str) -> bool:
-    """True if the first JWT part decodes (base64url) to a JSON object with an `alg` key."""
-    header = token.split(".", 1)[0]
-    try:
-        decoded = base64.urlsafe_b64decode(header + "=" * (-len(header) % 4))
-        parsed = json.loads(decoded)
-    except (ValueError, RecursionError):
-        return False
-    return isinstance(parsed, dict) and "alg" in parsed
 
 
 def _luhn_check(number: str) -> bool:
