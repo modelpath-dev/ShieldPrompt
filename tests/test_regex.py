@@ -51,6 +51,25 @@ def test_ip_detection():
     assert len(dets) == 2
 
 
+def test_ipv6_detection():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    text = "host 2001:db8::8a2e:370:7334 and [2001:db8::1]:8080 and 2001:db8:0:0:0:0:0:2."
+    values = [d.value for d in detector.detect(text)]
+    assert values == ["2001:db8::8a2e:370:7334", "2001:db8::1", "2001:db8:0:0:0:0:0:2"]
+
+
+def test_ipv6_ignores_lookalikes():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    for text in (
+        "Meeting at 12:30:45 today",
+        "MAC 00:1A:2B:3C:4D:5E",
+        "use std::vector<int>",
+        "label :: separator",
+        "ratio 1:2:3",
+    ):
+        assert detector.detect(text) == [], text
+
+
 def test_url_detection():
     detector = RegexDetector(entities={EntityType.URL})
     text = "Visit https://example.com/path?q=1 for more."

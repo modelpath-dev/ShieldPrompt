@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -47,6 +48,17 @@ class Detection:
     start: int
     end: int
     score: float = 1.0
+
+
+def _ipv6_check(candidate: str) -> bool:
+    """True if candidate parses as an IPv6 address and contains at least one hex digit."""
+    if not re.search(r"[0-9A-Fa-f]", candidate):
+        return False
+    try:
+        ipaddress.IPv6Address(candidate)
+    except ValueError:
+        return False
+    return True
 
 
 def _luhn_check(number: str) -> bool:
@@ -163,6 +175,12 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
             r"(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b"
         ),
         None,
+    ),
+    (
+        # Loose candidate; _ipv6_check rejects times (12:30:45), MAC addresses, and `std::vector`.
+        EntityType.IP_ADDRESS,
+        re.compile(r"(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])"),
+        _ipv6_check,
     ),
     (
         EntityType.IBAN,
