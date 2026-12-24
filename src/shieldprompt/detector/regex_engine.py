@@ -57,7 +57,7 @@ def _jwt_check(token: str) -> bool:
     try:
         decoded = base64.urlsafe_b64decode(header + "=" * (-len(header) % 4))
         parsed = json.loads(decoded)
-    except ValueError:
+    except (ValueError, RecursionError):
         return False
     return isinstance(parsed, dict) and "alg" in parsed
 
@@ -221,7 +221,9 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
     (
         EntityType.JWT,
         re.compile(
-            r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?![A-Za-z0-9_-])"
+            # `{` followed by a quote or a space is `ey` in base64, and `ew` before a line break.
+            # The signature is empty when alg is "none".
+            r"(?<![A-Za-z0-9_-])e[wy][A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*"
         ),
         _jwt_check,
     ),

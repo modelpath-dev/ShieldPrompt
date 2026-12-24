@@ -70,12 +70,28 @@ def test_jwt_detection():
     assert [d.value for d in dets] == [token]
 
 
+def test_jwt_without_a_signature():
+    detector = RegexDetector(entities={EntityType.JWT})
+    token = _fake_jwt({"alg": "none"}).rsplit(".", 1)[0] + "."
+    assert [d.value for d in detector.detect(f"token={token}")] == [token]
+
+
+def test_jwt_with_spaces_in_the_header():
+    detector = RegexDetector(entities={EntityType.JWT})
+    for header in (b'{ "alg": "HS256" }', b'{\n  "alg": "HS256"\n}'):
+        token = base64.urlsafe_b64encode(header).rstrip(b"=").decode() + ".e30.c2ln"
+        assert [d.value for d in detector.detect(f"token={token}")] == [token], header
+
+
 def test_jwt_validator_rejects_lookalikes():
     detector = RegexDetector(entities={EntityType.JWT})
     no_alg = _fake_jwt({"typ": "JWT"})
     not_json = "eyJub3Rqc29u.eyJzdWIiOiJ4In0.c2ln"
-    for text in (no_alg, not_json, "eyJhbGciOiJIUzI1NiJ9.onlytwo", "version 1.2.3"):
-        assert detector.detect(text) == [], text
+    nested = base64.urlsafe_b64encode(b'{"a":' * 99_999).decode() + ".a.b"
+    two_parts = "eyJhbGciOiJIUzI1NiJ9.onlytwo"
+    shortened = "eyJhbGciOiJIUzI1NiJ9..."
+    for text in (no_alg, not_json, nested, two_parts, shortened, "version 1.2.3"):
+        assert detector.detect(text) == [], text[:80]
 
 
 def test_url_detection():

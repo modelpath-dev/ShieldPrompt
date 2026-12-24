@@ -95,3 +95,11 @@ def test_names_with_the_real_model():
     masked = shield.mask(text)
     assert masked == "[PERSON_1] works at [ORGANIZATION_1] in [LOCATION_1]."
     assert shield.unmask(masked) == text
+
+
+def test_jwt_is_masked_by_default():
+    shield = _shield(use_ner=False)
+    text = "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEifQ.c2ln"
+    masked = shield.mask(text)
+    assert masked == "Authorization: Bearer [JWT_1]"
+    assert shield.unmask(masked) == text
