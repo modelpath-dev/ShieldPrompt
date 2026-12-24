@@ -50,15 +50,29 @@ class Detection:
     score: float = 1.0
 
 
+# Ranges with addresses in use (IANA). `nums[1::2]`, `A::B` and `cafe::bad` also parse as
+# addresses, but fall outside them.
+_IPV6_RANGES = [
+    ipaddress.IPv6Network(net)
+    for net in (
+        "2000::/3",  # public
+        "fc00::/7",  # private
+        "fe80::/9",  # link-local, and the older site-local
+        "ff00::/8",  # multicast
+        "5f00::/16",  # segment routing
+        "::ffff:0:0/96",  # an IPv4 address inside
+        "64:ff9b::/32",  # same, through NAT64
+    )
+]
+
+
 def _ipv6_check(candidate: str) -> bool:
-    """True if candidate parses as an IPv6 address and contains at least one hex digit."""
-    if not re.search(r"[0-9A-Fa-f]", candidate):
-        return False
+    """True if candidate is an IPv6 address in one of the ranges above."""
     try:
-        ipaddress.IPv6Address(candidate)
+        ip = ipaddress.IPv6Address(candidate)
     except ValueError:
         return False
-    return True
+    return any(ip in net for net in _IPV6_RANGES)
 
 
 def _luhn_check(number: str) -> bool:
@@ -179,7 +193,10 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
     (
         # Loose candidate; _ipv6_check rejects times (12:30:45), MAC addresses, and `std::vector`.
         EntityType.IP_ADDRESS,
-        re.compile(r"(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])"),
+        re.compile(
+            r"(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,8}"
+            r"(?:(?:\d{1,3}\.){3}\d{1,3}|[0-9A-Fa-f]{0,4})(?![\w:])"
+        ),
         _ipv6_check,
     ),
     (
