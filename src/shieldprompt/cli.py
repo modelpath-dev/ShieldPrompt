@@ -157,6 +157,10 @@ def _build_parser(prog: str = "shieldprompt") -> argparse.ArgumentParser:
     inspect_p.add_argument("--file", "-f", help="Read text from file")
     inspect_p.add_argument("--no-ner", action="store_true", help="Disable NER model")
     inspect_p.add_argument(
+        "--json", action="store_true",
+        help="Print detections as JSON (entity type, start, end, score; no matched values)",
+    )
+    inspect_p.add_argument(
         "--spacy-model",
         default="en_core_web_sm",
         help="spaCy model for names, companies and places (default: en_core_web_sm)",
@@ -270,6 +274,15 @@ def _cmd_inspect(args) -> None:
     entities = REGEX_ENTITIES if args.no_ner else None
     detector = HybridDetector(entities=entities, spacy_model=args.spacy_model)
     detections = detector.detect(text)
+    if args.json:
+        print(json.dumps(
+            [
+                {"entity_type": d.entity_type, "start": d.start, "end": d.end, "score": d.score}
+                for d in detections
+            ],
+            indent=2,
+        ))
+        return
     if not detections:
         print("No PII detected.")
         return
