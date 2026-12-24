@@ -56,26 +56,37 @@ def test_ip_detection():
     assert len(dets) == 2
 
 
-@pytest.mark.parametrize("kind", ["RSA PRIVATE KEY", "EC PRIVATE KEY", "OPENSSH PRIVATE KEY", "PRIVATE KEY"])
-def test_private_key_block_is_detected(kind):
-    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
-    block = f"-----BEGIN {kind}-----\nZmFrZWZha2VmYWtl\nZmFrZWZha2U=\n-----END {kind}-----"
-    dets = detector.detect(f"before\n{block}\nafter")
-    assert [d.value for d in dets] == [block]
+def test_ipv6_detection():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    text = "host 2001:db8::8a2e:370:7334 and [2001:db8::1]:8080 and 2001:db8:0:0:0:0:0:2."
+    values = [d.value for d in detector.detect(text)]
+    assert values == ["2001:db8::8a2e:370:7334", "2001:db8::1", "2001:db8:0:0:0:0:0:2"]
 
 
-def test_private_key_header_without_an_end():
-    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
-    block = "-----BEGIN PRIVATE KEY-----\nZmFrZQ==\n-----END PRIVATE KEY-----"
-    text = f"-----BEGIN PRIVATE KEY-----\nWhat goes here? Mine starts like this:\n{block}"
-    assert [d.value for d in detector.detect(text)] == [block]
+def test_ipv6_less_common_forms():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    for ip in (
+        "::ffff:c000:201",
+        "64:ff9b::c000:201",
+        "5f00::1234",
+        "2001:db8:1:2:3:4:5::",
+        "2001:db8:1:2:3:4:192.0.2.1",
+    ):
+        assert ip in [d.value for d in detector.detect(f"from {ip} today")], ip
 
 
-def test_public_key_and_certificate_are_left_alone():
-    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
-    for kind in ("PUBLIC KEY", "CERTIFICATE", "RSA PUBLIC KEY"):
-        text = f"-----BEGIN {kind}-----\nZmFrZQ==\n-----END {kind}-----"
-        assert detector.detect(text) == [], kind
+def test_ipv6_ignores_lookalikes():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    for text in (
+        "Meeting at 12:30:45 today",
+        "MAC 00:1A:2B:3C:4D:5E",
+        "use std::vector<int>",
+        "label :: separator",
+        "ratio 1:2:3",
+        "nums[::2] and s[1::2]",
+        "A::B or cafe::bad",
+    ):
+        assert detector.detect(text) == [], text
 
 
 def _fake_jwt(header: dict) -> str:
@@ -118,37 +129,26 @@ def test_jwt_validator_rejects_lookalikes():
         assert detector.detect(text) == [], text[:80]
 
 
-def test_ipv6_detection():
-    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
-    text = "host 2001:db8::8a2e:370:7334 and [2001:db8::1]:8080 and 2001:db8:0:0:0:0:0:2."
-    values = [d.value for d in detector.detect(text)]
-    assert values == ["2001:db8::8a2e:370:7334", "2001:db8::1", "2001:db8:0:0:0:0:0:2"]
+@pytest.mark.parametrize("kind", ["RSA PRIVATE KEY", "EC PRIVATE KEY", "OPENSSH PRIVATE KEY", "PRIVATE KEY"])
+def test_private_key_block_is_detected(kind):
+    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
+    block = f"-----BEGIN {kind}-----\nZmFrZWZha2VmYWtl\nZmFrZWZha2U=\n-----END {kind}-----"
+    dets = detector.detect(f"before\n{block}\nafter")
+    assert [d.value for d in dets] == [block]
 
 
-def test_ipv6_less_common_forms():
-    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
-    for ip in (
-        "::ffff:c000:201",
-        "64:ff9b::c000:201",
-        "5f00::1234",
-        "2001:db8:1:2:3:4:5::",
-        "2001:db8:1:2:3:4:192.0.2.1",
-    ):
-        assert ip in [d.value for d in detector.detect(f"from {ip} today")], ip
+def test_private_key_header_without_an_end():
+    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
+    block = "-----BEGIN PRIVATE KEY-----\nZmFrZQ==\n-----END PRIVATE KEY-----"
+    text = f"-----BEGIN PRIVATE KEY-----\nWhat goes here? Mine starts like this:\n{block}"
+    assert [d.value for d in detector.detect(text)] == [block]
 
 
-def test_ipv6_ignores_lookalikes():
-    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
-    for text in (
-        "Meeting at 12:30:45 today",
-        "MAC 00:1A:2B:3C:4D:5E",
-        "use std::vector<int>",
-        "label :: separator",
-        "ratio 1:2:3",
-        "nums[::2] and s[1::2]",
-        "A::B or cafe::bad",
-    ):
-        assert detector.detect(text) == [], text
+def test_public_key_and_certificate_are_left_alone():
+    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
+    for kind in ("PUBLIC KEY", "CERTIFICATE", "RSA PUBLIC KEY"):
+        text = f"-----BEGIN {kind}-----\nZmFrZQ==\n-----END {kind}-----"
+        assert detector.detect(text) == [], kind
 
 
 def test_url_detection():

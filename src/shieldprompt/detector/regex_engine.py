@@ -52,17 +52,6 @@ class Detection:
     score: float = 1.0
 
 
-def _jwt_check(token: str) -> bool:
-    """True if the first JWT part decodes (base64url) to a JSON object with an `alg` key."""
-    header = token.split(".", 1)[0]
-    try:
-        decoded = base64.urlsafe_b64decode(header + "=" * (-len(header) % 4))
-        parsed = json.loads(decoded)
-    except (ValueError, RecursionError):
-        return False
-    return isinstance(parsed, dict) and "alg" in parsed
-
-
 # Ranges with addresses in use (IANA). `nums[1::2]`, `A::B` and `cafe::bad` also parse as
 # addresses, but fall outside them.
 _IPV6_RANGES = [
@@ -86,6 +75,17 @@ def _ipv6_check(candidate: str) -> bool:
     except ValueError:
         return False
     return any(ip in net for net in _IPV6_RANGES)
+
+
+def _jwt_check(token: str) -> bool:
+    """True if the first JWT part decodes (base64url) to a JSON object with an `alg` key."""
+    header = token.split(".", 1)[0]
+    try:
+        decoded = base64.urlsafe_b64decode(header + "=" * (-len(header) % 4))
+        parsed = json.loads(decoded)
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(parsed, dict) and "alg" in parsed
 
 
 def _luhn_check(number: str) -> bool:
@@ -254,6 +254,15 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
         None,
     ),
     (
+        EntityType.JWT,
+        re.compile(
+            # `{` followed by a quote or a space is `ey` in base64, and `ew` before a line break.
+            # The signature is empty when alg is "none".
+            r"(?<![A-Za-z0-9_-])e[wy][A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*"
+        ),
+        _jwt_check,
+    ),
+    (
         # Whole PEM block from BEGIN to the matching END; PUBLIC KEY and CERTIFICATE don't match.
         EntityType.PRIVATE_KEY,
         re.compile(
@@ -262,13 +271,6 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
             r"-----END \1-----"
         ),
         None,
-        EntityType.JWT,
-        re.compile(
-            # `{` followed by a quote or a space is `ey` in base64, and `ew` before a line break.
-            # The signature is empty when alg is "none".
-            r"(?<![A-Za-z0-9_-])e[wy][A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*"
-        ),
-        _jwt_check,
     ),
     # Conservatively cover common numeric birth dates even without a label.
     (

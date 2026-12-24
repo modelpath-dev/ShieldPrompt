@@ -285,8 +285,8 @@ Each request gets its own vault, so data never leaks across users.
 - `IP_ADDRESS`
 - `AWS_KEY`
 - `API_KEY` (OpenAI, GitHub, Stripe, Slack, Google, Hugging Face)
-- `PRIVATE_KEY` (PEM blocks, from the BEGIN line to the END line)
 - `JWT` (JSON Web Tokens)
+- `PRIVATE_KEY` (PEM blocks, from the BEGIN line to the END line)
 
 **Masked by default, found from context (Presidio + spaCy):**
 
