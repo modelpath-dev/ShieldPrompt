@@ -390,6 +390,32 @@ def test_aadhaar_invalid_check_digit():
     assert len(detector.detect("Number: 234567890123")) == 0
 
 
+def test_gstin_detection():
+    detector = RegexDetector(entities={EntityType.GSTIN})
+    # Made-up GSTIN with a valid check character.
+    dets = detector.detect("GSTIN: 27AAPFU0939F1ZV")
+    assert len(dets) == 1
+    assert dets[0].entity_type == EntityType.GSTIN
+    assert dets[0].value == "27AAPFU0939F1ZV"
+
+
+def test_gstin_invalid_check_character():
+    detector = RegexDetector(entities={EntityType.GSTIN})
+    assert len(detector.detect("GSTIN: 27AAPFU0939F1ZX")) == 0
+    # The character before the Z must not be 0.
+    assert len(detector.detect("GSTIN: 27AAPFU0939F0ZV")) == 0
+
+
+def test_gstin_registered_and_filterable():
+    assert EntityType.GSTIN in REGEX_ENTITIES
+    assert EntityType.GSTIN in DEFAULT_ENTITIES
+
+    text = "PAN AAPFU0939F, GSTIN 27AAPFU0939F1ZV"
+    detector = RegexDetector(entities={EntityType.PAN, EntityType.GSTIN})
+    dets = detector.detect(text)
+    assert [d.entity_type for d in dets] == [EntityType.PAN, EntityType.GSTIN]
+
+
 def test_cpf_detection():
     detector = RegexDetector(entities={EntityType.CPF})
     # Made-up number with valid check digits.
