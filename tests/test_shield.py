@@ -95,3 +95,79 @@ def test_names_with_the_real_model():
     masked = shield.mask(text)
     assert masked == "[PERSON_1] works at [ORGANIZATION_1] in [LOCATION_1]."
     assert shield.unmask(masked) == text
+
+
+def test_jwt_is_masked_by_default():
+    shield = _shield(use_ner=False)
+    text = "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEifQ.c2ln"
+    masked = shield.mask(text)
+    assert masked == "Authorization: Bearer [JWT_1]"
+
+
+def test_private_key_block_roundtrip_keeps_line_breaks():
+    shield = _shield(use_ner=False)
+    block = "-----BEGIN RSA PRIVATE KEY-----\nZmFrZWZha2U=\nZmFrZQ==\n-----END RSA PRIVATE KEY-----"
+    text = f"key:\n{block}\nthanks"
+    masked = shield.mask(text)
+    assert "ZmFrZWZha2U=" not in masked
+    assert "[PRIVATE_KEY_1]" in masked
+    assert shield.unmask(masked) == text
+
+
+def test_spacy_model_reaches_detector(monkeypatch):
+    seen = {}
+
+    class FakeDetector:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+    monkeypatch.setattr("shieldprompt.shield.HybridDetector", FakeDetector)
+    Shield(vault=Vault(), spacy_model="en_core_web_md")
+    assert seen["spacy_model"] == "en_core_web_md"
+
+
+def test_spacy_model_defaults_to_small(monkeypatch):
+    seen = {}
+
+    class FakeDetector:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+    monkeypatch.setattr("shieldprompt.shield.HybridDetector", FakeDetector)
+    Shield(vault=Vault())
+    assert seen["spacy_model"] == "en_core_web_sm"
+
+
+def test_cli_spacy_model_reaches_shield(monkeypatch, capsys):
+    from shieldprompt import cli
+
+    seen = {}
+
+    class FakeShield:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+        def mask(self, text):
+            return text
+
+    monkeypatch.setattr(cli, "Shield", FakeShield)
+    cli.main(["mask", "hello", "--spacy-model", "en_core_web_md"])
+    assert seen["spacy_model"] == "en_core_web_md"
+
+
+def test_cli_spacy_model_reaches_inspect(monkeypatch, capsys):
+    from shieldprompt import cli
+    from shieldprompt.detector import hybrid
+
+    seen = {}
+
+    class FakeDetector:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+        def detect(self, text):
+            return []
+
+    monkeypatch.setattr(hybrid, "HybridDetector", FakeDetector)
+    cli.main(["inspect", "hello", "--spacy-model", "en_core_web_md"])
+    assert seen["spacy_model"] == "en_core_web_md"

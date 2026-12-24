@@ -1,5 +1,9 @@
 """Tests for the regex detection engine."""
 
+import base64
+import json
+import time
+
 import pytest
 
 from shieldprompt.detector.regex_engine import RegexDetector
@@ -13,6 +17,20 @@ def test_email_detection():
     assert len(dets) == 1
     assert dets[0].entity_type == EntityType.EMAIL_ADDRESS
     assert dets[0].value == "john.doe@company.com"
+
+
+def test_email_with_a_long_name():
+    detector = RegexDetector(entities={EntityType.EMAIL_ADDRESS})
+    email = "a" * 200 + "@example.com"
+    assert [d.value for d in detector.detect(f"to {email} now")] == [email]
+
+
+def test_email_search_stays_fast_on_long_dotted_text():
+    # Without the limit this takes 10 to 25 seconds, depending on the Python version.
+    detector = RegexDetector(entities={EntityType.EMAIL_ADDRESS})
+    start = time.perf_counter()
+    assert detector.detect("a." * 50_000) == []
+    assert time.perf_counter() - start < 5
 
 
 def test_phone_detection():
@@ -111,6 +129,130 @@ def test_ip_detection():
     text = "Server at 192.168.1.100 and 10.0.0.1"
     dets = detector.detect(text)
     assert len(dets) == 2
+
+
+def _fake_jwt(header: dict) -> str:
+    def b64(obj: dict) -> str:
+        raw = json.dumps(obj, separators=(",", ":")).encode()
+        return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+    return f"{b64(header)}.{b64({'sub': 'user-1'})}.c2lnbmF0dXJl"
+
+
+def test_jwt_detection():
+    detector = RegexDetector(entities={EntityType.JWT})
+    token = _fake_jwt({"alg": "HS256", "typ": "JWT"})
+    text = f'curl -H "Authorization: Bearer {token}" https://example.com'
+    dets = detector.detect(text)
+    assert [d.value for d in dets] == [token]
+
+
+def test_jwt_without_a_signature():
+    detector = RegexDetector(entities={EntityType.JWT})
+    token = _fake_jwt({"alg": "none"}).rsplit(".", 1)[0] + "."
+    assert [d.value for d in detector.detect(f"token={token}")] == [token]
+
+
+def test_jwt_with_spaces_in_the_header():
+    detector = RegexDetector(entities={EntityType.JWT})
+    for header in (b'{ "alg": "HS256" }', b'{\n  "alg": "HS256"\n}'):
+        token = base64.urlsafe_b64encode(header).rstrip(b"=").decode() + ".e30.c2ln"
+        assert [d.value for d in detector.detect(f"token={token}")] == [token], header
+
+
+def test_jwt_validator_rejects_lookalikes():
+    detector = RegexDetector(entities={EntityType.JWT})
+    no_alg = _fake_jwt({"typ": "JWT"})
+    not_json = "eyJub3Rqc29u.eyJzdWIiOiJ4In0.c2ln"
+    nested = base64.urlsafe_b64encode(b'{"a":' * 99_999).decode() + ".a.b"
+    two_parts = "eyJhbGciOiJIUzI1NiJ9.onlytwo"
+    shortened = "eyJhbGciOiJIUzI1NiJ9..."
+    for text in (no_alg, not_json, nested, two_parts, shortened, "version 1.2.3"):
+        assert detector.detect(text) == [], text[:80]
+
+
+def test_ipv6_detection():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    text = "host 2001:db8::8a2e:370:7334 and [2001:db8::1]:8080 and 2001:db8:0:0:0:0:0:2."
+    values = [d.value for d in detector.detect(text)]
+    assert values == ["2001:db8::8a2e:370:7334", "2001:db8::1", "2001:db8:0:0:0:0:0:2"]
+
+
+def test_ipv6_less_common_forms():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    for ip in (
+        "::ffff:c000:201",
+        "64:ff9b::c000:201",
+        "5f00::1234",
+        "2001:db8:1:2:3:4:5::",
+        "2001:db8:1:2:3:4:192.0.2.1",
+    ):
+        assert ip in [d.value for d in detector.detect(f"from {ip} today")], ip
+
+
+def test_ipv6_ignores_lookalikes():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    for text in (
+        "Meeting at 12:30:45 today",
+        "MAC 00:1A:2B:3C:4D:5E",
+        "use std::vector<int>",
+        "label :: separator",
+        "ratio 1:2:3",
+        "nums[::2] and s[1::2]",
+        "A::B or cafe::bad",
+    ):
+        assert detector.detect(text) == [], text
+
+
+@pytest.mark.parametrize("kind", ["RSA PRIVATE KEY", "EC PRIVATE KEY", "OPENSSH PRIVATE KEY", "PRIVATE KEY"])
+def test_private_key_block_is_detected(kind):
+    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
+    block = f"-----BEGIN {kind}-----\nZmFrZWZha2VmYWtl\nZmFrZWZha2U=\n-----END {kind}-----"
+    dets = detector.detect(f"before\n{block}\nafter")
+    assert [d.value for d in dets] == [block]
+
+
+def test_private_key_header_without_an_end():
+    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
+    block = "-----BEGIN PRIVATE KEY-----\nZmFrZQ==\n-----END PRIVATE KEY-----"
+    text = f"-----BEGIN PRIVATE KEY-----\nWhat goes here? Mine starts like this:\n{block}"
+    assert [d.value for d in detector.detect(text)] == [block]
+
+
+def test_public_key_and_certificate_are_left_alone():
+    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
+    for kind in ("PUBLIC KEY", "CERTIFICATE", "RSA PUBLIC KEY"):
+        text = f"-----BEGIN {kind}-----\nZmFrZQ==\n-----END {kind}-----"
+        assert detector.detect(text) == [], kind
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Send it to 0x52908400098527886E0F7030069857D2E4169EE7",
+        "ab4155551234cd",
+    ],
+)
+def test_phone_not_matched_inside_identifiers(text):
+    detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
+    assert detector.detect(text) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("+1 (415) 555-1234", "+1 (415) 555-1234"),
+        ("tel:4155551234", "4155551234"),
+        ("415.555.1234", "415.555.1234"),
+        ("415-555-1234x12", "415-555-1234"),
+        ("Phone415-555-1234Email", "415-555-1234"),
+        ("Tel4155551234Now", "4155551234"),
+        ("Mobile९८७६५४३२१०Email", "९८७६५४३२१०"),
+    ],
+)
+def test_phone_still_matched_next_to_letters(text, expected):
+    detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
+    assert [d.value for d in detector.detect(text)] == [expected]
 
 
 def test_url_detection():
