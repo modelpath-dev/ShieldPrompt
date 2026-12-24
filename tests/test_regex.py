@@ -1,5 +1,7 @@
 """Tests for the regex detection engine."""
 
+import pytest
+
 from shieldprompt.detector.regex_engine import RegexDetector
 from shieldprompt.entities import DEFAULT_ENTITIES, REGEX_ENTITIES, EntityType
 
@@ -18,6 +20,25 @@ def test_phone_detection():
     text = "Call me at (555) 123-4567 or +1 555.987.6543"
     dets = detector.detect(text)
     assert len(dets) == 2
+
+
+@pytest.mark.parametrize(
+    "number",
+    ["+44 20 7946 0958", "+91 98765 43210", "+49-30-901820", "+81.3.1234.5678", "+61 (2) 9876 5432"],
+)
+def test_international_phone_detection(number):
+    detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
+    dets = detector.detect(f"call {number} today")
+    assert [d.value for d in dets] == [number]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["order 44 20 7946 0958 shipped", "version +1.2 released", "net +12 34 points", "id a+44 20 7946 0958", "+44 20 7946 0958 1234 5678"],
+)
+def test_international_phone_ignores_non_phones(text):
+    detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
+    assert detector.detect(text) == []
 
 
 def test_credit_card_detection():
