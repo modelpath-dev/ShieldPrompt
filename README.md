@@ -29,12 +29,12 @@ pip install --upgrade git+https://github.com/modelpath-dev/ShieldPrompt
 python -m spacy download en_core_web_sm   # finds names, companies and places
 ```
 
+Works on Python 3.9 to 3.14. Run both lines when you upgrade too, because the
+spaCy model has to match the spaCy version.
+
 To catch more names, install a larger model such as `en_core_web_md` and pass it with
 `Shield(spacy_model="en_core_web_md")` or `--spacy-model en_core_web_md` on `mask`, `pii`
 and `inspect`. `en_core_web_sm` stays the default.
-
-Works on Python 3.9 to 3.14. Run both lines when you upgrade too, because the
-spaCy model has to match the spaCy version.
 
 `pip install shieldprompt` still gets 0.1.5, which is older and needs pip and
 Python 3.12 or below.

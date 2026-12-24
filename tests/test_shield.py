@@ -136,3 +136,21 @@ def test_cli_spacy_model_reaches_shield(monkeypatch, capsys):
     monkeypatch.setattr(cli, "Shield", FakeShield)
     cli.main(["mask", "hello", "--spacy-model", "en_core_web_md"])
     assert seen["spacy_model"] == "en_core_web_md"
+
+
+def test_cli_spacy_model_reaches_inspect(monkeypatch, capsys):
+    from shieldprompt import cli
+    from shieldprompt.detector import hybrid
+
+    seen = {}
+
+    class FakeDetector:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+        def detect(self, text):
+            return []
+
+    monkeypatch.setattr(hybrid, "HybridDetector", FakeDetector)
+    cli.main(["inspect", "hello", "--spacy-model", "en_core_web_md"])
+    assert seen["spacy_model"] == "en_core_web_md"
