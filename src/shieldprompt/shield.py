@@ -34,6 +34,7 @@ class Shield:
         ner_model: HuggingFace model name for NER.
         ner_threshold: Minimum confidence for NER detections.
         vault: Optional vault instance. Uses context-local vault if None.
+        spacy_model: spaCy model used to find names, companies and places.
     """
 
     def __init__(
@@ -43,6 +44,7 @@ class Shield:
         ner_model: str = "dslim/bert-base-NER",
         ner_threshold: float = 0.5,
         vault: Optional[Vault] = None,
+        spacy_model: str = "en_core_web_sm",
     ) -> None:
         self._entities = (
             {EntityType(e) if isinstance(e, str) else e for e in entities}
@@ -61,6 +63,7 @@ class Shield:
                 entities=self._entities,
                 ner_model=ner_model,
                 ner_threshold=ner_threshold,
+                spacy_model=spacy_model,
                 use_ner=False if use_ner is False else True,
             )
 

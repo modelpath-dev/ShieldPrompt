@@ -95,3 +95,44 @@ def test_names_with_the_real_model():
     masked = shield.mask(text)
     assert masked == "[PERSON_1] works at [ORGANIZATION_1] in [LOCATION_1]."
     assert shield.unmask(masked) == text
+
+
+def test_spacy_model_reaches_detector(monkeypatch):
+    seen = {}
+
+    class FakeDetector:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+    monkeypatch.setattr("shieldprompt.shield.HybridDetector", FakeDetector)
+    Shield(vault=Vault(), spacy_model="en_core_web_md")
+    assert seen["spacy_model"] == "en_core_web_md"
+
+
+def test_spacy_model_defaults_to_small(monkeypatch):
+    seen = {}
+
+    class FakeDetector:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+    monkeypatch.setattr("shieldprompt.shield.HybridDetector", FakeDetector)
+    Shield(vault=Vault())
+    assert seen["spacy_model"] == "en_core_web_sm"
+
+
+def test_cli_spacy_model_reaches_shield(monkeypatch, capsys):
+    from shieldprompt import cli
+
+    seen = {}
+
+    class FakeShield:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+        def mask(self, text):
+            return text
+
+    monkeypatch.setattr(cli, "Shield", FakeShield)
+    cli.main(["mask", "hello", "--spacy-model", "en_core_web_md"])
+    assert seen["spacy_model"] == "en_core_web_md"
