@@ -125,9 +125,11 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
             # Outside North America: a plus, the country code and up to 15 digits in all. The
             # date is for diffs, where an added line starts with a plus.
             r"(?<!\d)\+(?![01]|20\d\d-\d\d-\d\d)(?:\d\d|7)"
-            # Text can wrap inside a number, but most numbers are complete after 11 digits. From
-            # there on, and before a list item like `2. `, the next line is left alone.
-            r"(?:(?:[ \t\r.()/-]|\n(?![ \t]*\d\d?[.)]\s))*\d){5,9}(?:[ \t.()/-]*\d){0,4}(?!\d)"
+            # Text can wrap inside a number. Most numbers are complete after 11 digits, so from
+            # there on the next line is left alone, even if that cuts the end off a longer one.
+            # A list item like `2. Call back` is left alone too.
+            r"(?:(?:[ \t\r.()/-]|\n(?![ \t]*\d\d?[.)]\s+[^\s\d]))*\d){5,9}"
+            r"(?:[ \t.()/-]*\d){0,4}(?!\d)"
         ),
         None,
     ),
