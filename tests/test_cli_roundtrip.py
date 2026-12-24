@@ -189,3 +189,19 @@ def test_version_flag(program, entrypoint, monkeypatch, capsys):
     output = capsys.readouterr()
     assert output.out == f"{program} {__version__}\n"
     assert output.err == ""
+
+
+def test_inspect_json_omits_matched_values(monkeypatch, capsys):
+    text = "Mail alice@example.com now"
+    _run_cli(monkeypatch, "inspect", text, "--no-ner", "--json")
+    out = capsys.readouterr().out
+    assert "alice@example.com" not in out
+    findings = json.loads(out)
+    assert findings == [
+        {"entity_type": "EMAIL_ADDRESS", "start": 5, "end": 22, "score": 1.0}
+    ]
+
+
+def test_inspect_json_with_nothing_to_find(monkeypatch, capsys):
+    _run_cli(monkeypatch, "inspect", "nothing sensitive here", "--no-ner", "--json")
+    assert json.loads(capsys.readouterr().out) == []

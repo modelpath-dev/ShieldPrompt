@@ -157,6 +157,7 @@ retrace --file notes.txt --in-place                    # uses sidecar automatica
 
 # --- inspect what would be detected (no masking) ---
 shieldprompt inspect "Alice works at alice@acme.com"
+shieldprompt inspect --file notes.txt --json           # types and positions, not the values
 
 # --- dump a vault file for debugging ---
 shieldprompt map --vault my_vault.json
