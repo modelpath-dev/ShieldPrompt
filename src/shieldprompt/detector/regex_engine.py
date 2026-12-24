@@ -99,6 +99,14 @@ def _verhoeff_check(number: str) -> bool:
     return checksum == 0
 
 
+_PHONE_CORE = (
+    r"(?<!\d)"
+    r"(?:\+?1[\s\-.]?)?"
+    r"(?:\(?\d{3}\)?[\s\-.]?)"
+    r"\d{3}[\s\-.]?\d{4}"
+    r"(?!\d)"
+)
+
 # Patterns: (entity_type, compiled_regex, validator_func_or_None)
 _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
     (
@@ -110,12 +118,10 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
     ),
     (
         EntityType.PHONE_NUMBER,
+        # Skip a number with a letter on both sides (hashes, wallet addresses, `ab4155551234cd`);
+        # one side is fine so `415-555-1234x12` still matches.
         re.compile(
-            r"(?<!\d)"
-            r"(?:\+?1[\s\-.]?)?"
-            r"(?:\(?\d{3}\)?[\s\-.]?)"
-            r"\d{3}[\s\-.]?\d{4}"
-            r"(?!\d)"
+            r"(?<![A-Za-z])" + _PHONE_CORE + r"|(?<=[A-Za-z])" + _PHONE_CORE + r"(?![A-Za-z])"
         ),
         None,
     ),

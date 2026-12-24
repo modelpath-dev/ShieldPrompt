@@ -1,5 +1,7 @@
 """Tests for the regex detection engine."""
 
+import pytest
+
 from shieldprompt.detector.regex_engine import RegexDetector
 from shieldprompt.entities import DEFAULT_ENTITIES, REGEX_ENTITIES, EntityType
 
@@ -49,6 +51,32 @@ def test_ip_detection():
     text = "Server at 192.168.1.100 and 10.0.0.1"
     dets = detector.detect(text)
     assert len(dets) == 2
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Send it to 0x52908400098527886E0F7030069857D2E4169EE7",
+        "ab4155551234cd",
+    ],
+)
+def test_phone_not_matched_inside_identifiers(text):
+    detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
+    assert detector.detect(text) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("+1 (415) 555-1234", "+1 (415) 555-1234"),
+        ("tel:4155551234", "4155551234"),
+        ("415.555.1234", "415.555.1234"),
+        ("415-555-1234x12", "415-555-1234"),
+    ],
+)
+def test_phone_still_matched_next_to_letters(text, expected):
+    detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
+    assert [d.value for d in detector.detect(text)] == [expected]
 
 
 def test_url_detection():
