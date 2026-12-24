@@ -157,6 +157,7 @@ retrace --file notes.txt --in-place                    # uses sidecar automatica
 
 # --- inspect what would be detected (no masking) ---
 shieldprompt inspect "Alice works at alice@acme.com"
+shieldprompt inspect --file notes.txt --json           # types and positions, not the values
 
 # --- dump a vault file for debugging ---
 shieldprompt map --vault my_vault.json
@@ -285,6 +286,7 @@ Each request gets its own vault, so data never leaks across users.
 - `AWS_KEY`
 - `API_KEY` (OpenAI, GitHub, Stripe, Slack, Google, Hugging Face)
 - `PRIVATE_KEY` (PEM blocks, from the BEGIN line to the END line)
+- `JWT` (JSON Web Tokens)
 
 **Masked by default, found from context (Presidio + spaCy):**
 

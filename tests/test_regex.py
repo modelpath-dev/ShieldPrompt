@@ -1,5 +1,8 @@
 """Tests for the regex detection engine."""
 
+import base64
+import json
+
 import pytest
 
 from shieldprompt.detector.regex_engine import RegexDetector
@@ -73,6 +76,79 @@ def test_public_key_and_certificate_are_left_alone():
     for kind in ("PUBLIC KEY", "CERTIFICATE", "RSA PUBLIC KEY"):
         text = f"-----BEGIN {kind}-----\nZmFrZQ==\n-----END {kind}-----"
         assert detector.detect(text) == [], kind
+
+
+def _fake_jwt(header: dict) -> str:
+    def b64(obj: dict) -> str:
+        raw = json.dumps(obj, separators=(",", ":")).encode()
+        return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+    return f"{b64(header)}.{b64({'sub': 'user-1'})}.c2lnbmF0dXJl"
+
+
+def test_jwt_detection():
+    detector = RegexDetector(entities={EntityType.JWT})
+    token = _fake_jwt({"alg": "HS256", "typ": "JWT"})
+    text = f'curl -H "Authorization: Bearer {token}" https://example.com'
+    dets = detector.detect(text)
+    assert [d.value for d in dets] == [token]
+
+
+def test_jwt_without_a_signature():
+    detector = RegexDetector(entities={EntityType.JWT})
+    token = _fake_jwt({"alg": "none"}).rsplit(".", 1)[0] + "."
+    assert [d.value for d in detector.detect(f"token={token}")] == [token]
+
+
+def test_jwt_with_spaces_in_the_header():
+    detector = RegexDetector(entities={EntityType.JWT})
+    for header in (b'{ "alg": "HS256" }', b'{\n  "alg": "HS256"\n}'):
+        token = base64.urlsafe_b64encode(header).rstrip(b"=").decode() + ".e30.c2ln"
+        assert [d.value for d in detector.detect(f"token={token}")] == [token], header
+
+
+def test_jwt_validator_rejects_lookalikes():
+    detector = RegexDetector(entities={EntityType.JWT})
+    no_alg = _fake_jwt({"typ": "JWT"})
+    not_json = "eyJub3Rqc29u.eyJzdWIiOiJ4In0.c2ln"
+    nested = base64.urlsafe_b64encode(b'{"a":' * 99_999).decode() + ".a.b"
+    two_parts = "eyJhbGciOiJIUzI1NiJ9.onlytwo"
+    shortened = "eyJhbGciOiJIUzI1NiJ9..."
+    for text in (no_alg, not_json, nested, two_parts, shortened, "version 1.2.3"):
+        assert detector.detect(text) == [], text[:80]
+
+
+def test_ipv6_detection():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    text = "host 2001:db8::8a2e:370:7334 and [2001:db8::1]:8080 and 2001:db8:0:0:0:0:0:2."
+    values = [d.value for d in detector.detect(text)]
+    assert values == ["2001:db8::8a2e:370:7334", "2001:db8::1", "2001:db8:0:0:0:0:0:2"]
+
+
+def test_ipv6_less_common_forms():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    for ip in (
+        "::ffff:c000:201",
+        "64:ff9b::c000:201",
+        "5f00::1234",
+        "2001:db8:1:2:3:4:5::",
+        "2001:db8:1:2:3:4:192.0.2.1",
+    ):
+        assert ip in [d.value for d in detector.detect(f"from {ip} today")], ip
+
+
+def test_ipv6_ignores_lookalikes():
+    detector = RegexDetector(entities={EntityType.IP_ADDRESS})
+    for text in (
+        "Meeting at 12:30:45 today",
+        "MAC 00:1A:2B:3C:4D:5E",
+        "use std::vector<int>",
+        "label :: separator",
+        "ratio 1:2:3",
+        "nums[::2] and s[1::2]",
+        "A::B or cafe::bad",
+    ):
+        assert detector.detect(text) == [], text
 
 
 def test_url_detection():

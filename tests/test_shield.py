@@ -104,4 +104,11 @@ def test_private_key_block_roundtrip_keeps_line_breaks():
     masked = shield.mask(text)
     assert "ZmFrZWZha2U=" not in masked
     assert "[PRIVATE_KEY_1]" in masked
+
+
+def test_jwt_is_masked_by_default():
+    shield = _shield(use_ner=False)
+    text = "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEifQ.c2ln"
+    masked = shield.mask(text)
+    assert masked == "Authorization: Bearer [JWT_1]"
     assert shield.unmask(masked) == text
