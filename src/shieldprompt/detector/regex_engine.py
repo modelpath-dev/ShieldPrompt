@@ -327,6 +327,10 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
             r"|AIza[0-9A-Za-z_-]{35}"
             # Hugging Face access tokens.
             r"|hf_[A-Za-z0-9]{20,}"
+            # GitLab personal, deploy, runner and trigger tokens.
+            r"|gl(?:pat|dt|rt|ptt)-[A-Za-z0-9_-]{20,}"
+            # npm access tokens; npm_config_* env names have an underscore here.
+            r"|npm_[A-Za-z0-9]{36,}"
             r")(?![A-Za-z0-9_-])"
         ),
         None,

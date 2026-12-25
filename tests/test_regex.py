@@ -320,6 +320,31 @@ def test_hugging_face_token_detection():
     assert dets[0].value == key
 
 
+def test_gitlab_token_detection():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    for key in (
+        "glpat" + "-aB3_aB3_aB3_aB3_aB3_",
+        "gldt" + "-aB3_aB3_aB3_aB3_aB3_",
+        "glrt" + "-aB3_aB3_aB3_aB3_aB3_",
+        "glptt" + "-aB3_aB3_aB3_aB3_aB3_",
+    ):
+        dets = detector.detect(f"Token: {key}")
+        assert [d.value for d in dets] == [key]
+
+
+def test_npm_token_detection():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    key = "npm_" + "aB3" * 12
+    dets = detector.detect(f"//registry.npmjs.org/:_authToken={key}")
+    assert [d.value for d in dets] == [key]
+
+
+def test_npm_environment_names_not_detected():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    text = "npm_config_registry=https://registry.npmjs.org npm_lifecycle_event=install"
+    assert detector.detect(text) == []
+
+
 def test_webhook_url_detection():
     detector = RegexDetector(entities={EntityType.API_KEY})
     slack = "https://hooks.slack" + ".com"
@@ -349,7 +374,7 @@ def test_ordinary_slack_and_discord_links_stay():
 
 def test_short_key_lookalikes_not_detected():
     detector = RegexDetector(entities={EntityType.API_KEY})
-    text = "sk_live_short xoxb-short xapp-short AIzaTooShort hf_short"
+    text = "sk_live_short xoxb-short xapp-short AIzaTooShort hf_short glpat-short npm_short"
     assert detector.detect(text) == []
 
 

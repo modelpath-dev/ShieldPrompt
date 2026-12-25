@@ -83,7 +83,7 @@ text out of git, and out of any folder or tool the model can read.
 | Contact details | email, phone number, IP address | URL |
 | Money | card number (Luhn checked) | IBAN, amount |
 | National IDs | US SSN, Indian PAN, Aadhaar and GSTIN, Brazilian CPF, UK National Insurance | |
-| Secrets | AWS, OpenAI, GitHub, Stripe, Slack, Google and Hugging Face keys, JSON Web Tokens, PEM private key blocks | |
+| Secrets | AWS, OpenAI, GitHub, GitLab, npm, Stripe, Slack, Google and Hugging Face keys, JSON Web Tokens, PEM private key blocks | |
 | Webhook URLs | Slack and Discord | |
 | From context | name, company, place | |
 | Dates | | 3 March 2024, 04/12/1990 |
