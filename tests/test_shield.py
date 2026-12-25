@@ -97,11 +97,35 @@ def test_names_with_the_real_model():
     assert shield.unmask(masked) == text
 
 
+@pytest.mark.parametrize("slash", ["/", r"\/", r"\\/"])
+@pytest.mark.parametrize("url", [
+    "https://hooks.slack" + ".com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+    "https://hooks.slack-gov" + ".com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+    "https://hooks.slack" + ".com:443/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+    "https://discord" + ".com:443/api/webhooks/123456789012345678/aB3-dE5_fG7hJ9kL1m",
+    "https://discord" + ".com/api/webhooks/123456789012345678/aB3-dE5_fG7hJ9kL1m",
+])
+def test_webhook_roundtrip_by_default(url, slash):
+    shield = _shield(use_ner=False)
+    text = '{"webhook": "' + url.replace("/", slash) + '"}'
+    masked = shield.mask(text)
+    assert masked == '{"webhook": "[API_KEY_1]"}'
+    assert shield.unmask(masked) == text
+
+
 def test_jwt_is_masked_by_default():
     shield = _shield(use_ner=False)
     text = "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEifQ.c2ln"
     masked = shield.mask(text)
     assert masked == "Authorization: Bearer [JWT_1]"
+
+
+def test_cpf_is_masked_by_default():
+    shield = _shield(use_ner=False)
+    text = "CPF 529.982.247-25"
+    masked = shield.mask(text)
+    assert masked == "CPF [CPF_1]"
+    assert shield.unmask(masked) == text
 
 
 def test_private_key_block_roundtrip_keeps_line_breaks():

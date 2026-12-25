@@ -11,6 +11,7 @@ class EntityType(str, Enum):
     SSN = "SSN"
     PAN = "PAN"
     AADHAAR = "AADHAAR"
+    CPF = "CPF"
     UK_NI_NUMBER = "UK_NI_NUMBER"
     IP_ADDRESS = "IP_ADDRESS"
     IBAN = "IBAN"
@@ -36,6 +37,7 @@ REGEX_ENTITIES = {
     EntityType.SSN,
     EntityType.PAN,
     EntityType.AADHAAR,
+    EntityType.CPF,
     EntityType.UK_NI_NUMBER,
     EntityType.IP_ADDRESS,
     EntityType.IBAN,
@@ -64,6 +66,7 @@ DEFAULT_ENTITIES = {
     EntityType.SSN,
     EntityType.PAN,
     EntityType.AADHAAR,
+    EntityType.CPF,
     EntityType.UK_NI_NUMBER,
     EntityType.IP_ADDRESS,
     EntityType.AWS_KEY,

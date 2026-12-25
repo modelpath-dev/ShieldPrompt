@@ -320,6 +320,33 @@ def test_hugging_face_token_detection():
     assert dets[0].value == key
 
 
+def test_webhook_url_detection():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    slack = "https://hooks.slack" + ".com"
+    discord = "https://discord" + ".com/api"
+    for url in (
+        slack + "/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+        slack + "/workflows/T00000000/A00000000/123456789/XXXXXXXXXXXXXXXXXXXXXXXX",
+        slack + "/triggers/T00000000/1234567890/abcdef0123456789",
+        discord + "/webhooks/1234567890/aB3-dE5_fG7hJ9kL1m",
+        discord + "/v10/webhooks/1234567890/aB3-dE5_fG7hJ9kL1m",
+        "https://canary.discordapp" + ".com/api/webhooks/1234567890/aB3-dE5_fG7hJ9kL1m",
+    ):
+        for text in (f"Post to {url}.", f'curl "{url}?wait=true"'):
+            assert [d.value for d in detector.detect(text)] == [url]
+
+
+def test_ordinary_slack_and_discord_links_stay():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    for url in (
+        "https://slack.com/help",
+        "https://api.slack.com/messaging/webhooks",
+        "https://discord.com/channels/1/2",
+        "https://discord.com/developers/docs/resources/webhook",
+    ):
+        assert detector.detect(url) == []
+
+
 def test_short_key_lookalikes_not_detected():
     detector = RegexDetector(entities={EntityType.API_KEY})
     text = "sk_live_short xoxb-short xapp-short AIzaTooShort hf_short"
@@ -388,6 +415,33 @@ def test_aadhaar_invalid_check_digit():
     # Same digits with the check digit changed: not a valid Aadhaar.
     assert len(detector.detect("Number: 2345 6789 0123")) == 0
     assert len(detector.detect("Number: 234567890123")) == 0
+
+
+def test_cpf_detection():
+    detector = RegexDetector(entities={EntityType.CPF})
+    # Made-up number with valid check digits.
+    dets = detector.detect("CPF 529.982.247-25")
+    assert len(dets) == 1
+    assert dets[0].entity_type == EntityType.CPF
+    assert dets[0].value == "529.982.247-25"
+
+
+def test_cpf_invalid_check_digit():
+    detector = RegexDetector(entities={EntityType.CPF})
+    assert len(detector.detect("CPF 529.982.247-26")) == 0
+    # The last digit fits the wrong one before it.
+    assert len(detector.detect("CPF 529.982.247-33")) == 0
+
+
+def test_cpf_repeated_digits_rejected():
+    detector = RegexDetector(entities={EntityType.CPF})
+    # Passes the check-digit sums, but is not a real CPF.
+    assert len(detector.detect("CPF 111.111.111-11")) == 0
+
+
+def test_cpf_bare_digits_not_detected():
+    detector = RegexDetector(entities={EntityType.CPF})
+    assert len(detector.detect("Number: 52998224725")) == 0
 
 
 def test_uk_ni_number_detection():
