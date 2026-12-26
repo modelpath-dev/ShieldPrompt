@@ -164,6 +164,78 @@ shieldprompt map --vault my_vault.json
 shieldprompt map --file notes.txt --json
 ```
 
+Plain `shieldprompt inspect` can display the matched text; add `--json` when
+you need entity types and exact character offsets without including the values.
+
+**Example: read exact spans from JSON.** The offsets are zero-based Python
+string indices. `start` is inclusive and `end` is exclusive, so
+`text[start:end]` returns the matched substring. Python string indices count
+Unicode code points, not UTF-8 bytes; the `👋` character here occupies one
+index.
+
+```bash
+shieldprompt inspect '👋 alice@example.com or bob@example.com' --no-ner --json
+```
+
+Output:
+
+```json
+[
+  {
+    "entity_type": "EMAIL_ADDRESS",
+    "start": 2,
+    "end": 19,
+    "score": 1.0
+  },
+  {
+    "entity_type": "EMAIL_ADDRESS",
+    "start": 23,
+    "end": 38,
+    "score": 1.0
+  }
+]
+```
+
+Use the original text locally to display each matched value:
+
+```python
+import json
+import subprocess
+
+text = "👋 alice@example.com or bob@example.com"
+result = subprocess.run(
+    ["shieldprompt", "inspect", text, "--no-ner", "--json"],
+    check=True,
+    capture_output=True,
+    text=True,
+)
+spans = json.loads(result.stdout)
+
+for span in spans:
+    start, end = span["start"], span["end"]
+    print(f"{start}:{end} -> {text[start:end]}")
+```
+
+Output:
+
+```text
+2:19 -> alice@example.com
+23:38 -> bob@example.com
+```
+
+An input with no detected matches returns an empty JSON array:
+
+```bash
+shieldprompt inspect 'hello' --no-ner --json
+```
+
+```json
+[]
+```
+
+The JSON output contains entity types and positions, not the matched values.
+The Python example retrieves values only from the original local string.
+
 **Example: mask a file and unmask it back.**
 
 ```bash
