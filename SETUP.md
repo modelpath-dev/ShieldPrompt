@@ -164,6 +164,9 @@ shieldprompt map --vault my_vault.json
 shieldprompt map --file notes.txt --json
 ```
 
+Plain `shieldprompt inspect` can display the matched text; add `--json` when
+you need entity types and exact character offsets without including the values.
+
 **Example: read exact spans from JSON.** The offsets are zero-based Python
 string indices. `start` is inclusive and `end` is exclusive, so
 `text[start:end]` returns the matched substring. Python string indices count
