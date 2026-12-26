@@ -33,6 +33,37 @@ def test_entities_lists_mask_choices_without_input(tmp_path, monkeypatch, capsys
     assert not list(tmp_path.iterdir())
 
 
+def test_mask_invalid_entity_name_points_to_entities_command(monkeypatch, capsys):
+    with pytest.raises(SystemExit) as excinfo:
+        _run_cli(
+            monkeypatch,
+            "mask",
+            "hi alice@example.com",
+            "--entities",
+            "EMAIL_ADDRESS",
+            "EMAIL",
+            "--no-ner",
+        )
+    captured = capsys.readouterr()
+    assert excinfo.value.code == 1
+    assert captured.out == ""
+    assert "'EMAIL' is not a valid EntityType" in captured.err
+    assert "shieldprompt entities" in captured.err
+    assert "alice@example.com" not in captured.err
+
+
+def test_mask_valid_entity_name_still_masks(monkeypatch, capsys):
+    _run_cli(
+        monkeypatch,
+        "mask",
+        "hi alice@example.com",
+        "--entities",
+        "EMAIL_ADDRESS",
+        "--no-ner",
+    )
+    assert capsys.readouterr().out == "hi [EMAIL_ADDRESS_1]\n"
+
+
 def test_file_mask_unmask_roundtrip_with_default_sidecar(tmp_path, monkeypatch, capsys):
     original = (
         "Name Alice\n"

@@ -242,7 +242,12 @@ def _cmd_mask(args) -> None:
     text = _get_text(args)
     if args.in_place and re.search(r"\[[A-Z][A-Z_]*_\d+\]", text):
         raise ValueError("Refusing to mask token-containing text in-place; restore it first")
-    entities = {EntityType(e) for e in args.entities} if args.entities else None
+    try:
+        entities = {EntityType(e) for e in args.entities} if args.entities else None
+    except ValueError as exc:
+        raise ValueError(
+            f"{exc}. Run 'shieldprompt entities' to list the supported names."
+        ) from exc
     vault = Vault()
     shield = Shield(
         entities=entities,
