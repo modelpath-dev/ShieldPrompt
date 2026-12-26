@@ -289,6 +289,7 @@ Each request gets its own vault, so data never leaks across users.
 - `API_KEY` (OpenAI, GitHub, Stripe, Slack, Google, Hugging Face, Slack and Discord webhook URLs)
 - `JWT` (JSON Web Tokens)
 - `PRIVATE_KEY` (PEM blocks, from the BEGIN line to the END line)
+- `URL_CREDENTIALS` (`user:password` in a URL such as `postgres://user:password@host/db`; the host stays)
 
 **Masked by default, found from context (Presidio + spaCy):**
 

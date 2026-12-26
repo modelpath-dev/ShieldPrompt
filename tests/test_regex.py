@@ -262,6 +262,66 @@ def test_url_detection():
     assert len(dets) == 1
 
 
+@pytest.mark.parametrize(
+    "url, credentials",
+    [
+        ("postgres://app:s3cretPass@localhost:5432/app", "app:s3cretPass"),
+        ("postgresql://app:s3cretPass@db:5432/app", "app:s3cretPass"),
+        ("postgresql+asyncpg://app:s3cretPass@db/app", "app:s3cretPass"),
+        ("redis://:hunter2@redis:6379/0", ":hunter2"),
+        ("mongodb://app:s3cretPass@one.example.com,two.example.com/db", "app:s3cretPass"),
+        ("https://user:s3cretPass@example.com/x", "user:s3cretPass"),
+        # An @ or a colon that should have been escaped still belongs to the password.
+        ("mysql://app:p@ss:word@localhost/app", "app:p@ss:word"),
+        ("postgres://app:s3cretPass@[::1]:5432/app", "app:s3cretPass"),
+        # An apostrophe is valid in a user name and in a password.
+        ("postgres://app:abc'def@db/app", "app:abc'def"),
+        ("postgres://o'neil:s3cretPass@db/app", "o'neil:s3cretPass"),
+        ("postgres://app':1234'@db/app", "app':1234'"),
+        # A scheme can end in +, - or a dot.
+        ("demo+://app:s3cretPass@db/x", "app:s3cretPass"),
+        ("demo-://app:s3cretPass@db/x", "app:s3cretPass"),
+        ("demo.://app:s3cretPass@db/x", "app:s3cretPass"),
+        # An email address right after the URL doesn't belong to the password.
+        ("postgres://app:s3cretPass@db,ann@example.com", "app:s3cretPass"),
+        ("postgres://app:s3cretPass@db:5432;ann@example.com", "app:s3cretPass"),
+        ("postgres://app:s3cretPass@[::1]:5432|ann@example.com", "app:s3cretPass"),
+        ("postgres://app:p@ss@db,ann@example.com,bob@example.com", "app:p@ss"),
+        ("mongodb://app:s3cretPass@one:27017,two:27017,ann@example.com", "app:s3cretPass"),
+        ("'postgres://app:s3cretPass@db',ann@example.com", "app:s3cretPass"),
+        ("('postgres://app:s3cretPass@db'),('ann@example.com')", "app:s3cretPass"),
+        ("{'url':'postgres://app:s3cretPass@db','mail':'ann@example.com'}", "app:s3cretPass"),
+        # Not an email address, so all of it is still the password.
+        ("postgres://app:p@ss,word@localhost/app", "app:p@ss,word"),
+    ],
+)
+def test_url_credentials_detection(url, credentials):
+    detector = RegexDetector(entities={EntityType.URL_CREDENTIALS})
+    dets = detector.detect(f'DATABASE_URL="{url}" # main')
+    assert [d.value for d in dets] == [credentials]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "http://localhost:3000",
+        "https://user@host/x",
+        "https://example.com:8080/a@b",
+        "https://example.com:8080?to=a@b",
+        "https://example.com:8080#a@b",
+        "see http://localhost:3000 or mail me@example.com",
+        '{"url": "http://localhost:3000","mail":"me@example.com"}',
+        "{'url': 'http://localhost:3000','mail':'me@example.com'}",
+        "['http://localhost','x:y','me@example.com']",
+        "{url:'http://localhost:3000',mail:'me@example.com'}",
+        "http://[::1]:8080/a@b",
+        "ratio 3:4 @home",
+    ],
+)
+def test_url_without_a_password_has_no_credentials(text):
+    assert RegexDetector(entities={EntityType.URL_CREDENTIALS}).detect(text) == []
+
+
 def test_aws_key_detection():
     detector = RegexDetector(entities={EntityType.AWS_KEY})
     text = "Key: AKIAIOSFODNN7EXAMPLE"

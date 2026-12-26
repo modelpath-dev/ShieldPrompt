@@ -166,6 +166,13 @@ def _gstin_check(gstin: str) -> bool:
     return gstin[14] == _GSTIN_ALPHABET[(36 - total % 36) % 36]
 
 
+# Used by URL_CREDENTIALS to tell where a URL ends. An apostrophe is valid in a password, so it
+# only closes the URL when the next quoted value follows: {'url':'http://localhost:3000','to':'a'}.
+_URL_HOST = r"(?:\[[0-9A-Fa-f:.]+\]|[\w.\-]+)(?::\d{1,5})?"
+_URL_HOSTS = rf"{_URL_HOST}(?:,{_URL_HOST})*"
+_CLOSING_QUOTE = r"'[,;:=()\[\]{}]+(?:\w+[:=])?'"
+_NEXT_EMAIL = r"[')\]}]*[,;|]['(\[{]*[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"
+
 # Patterns: (entity_type, compiled_regex, validator_func_or_None)
 _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
     (
@@ -354,6 +361,18 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
         ),
         None,
     ),
+    (
+        # The `user:password` or `:password` part of a URL. The host and the path stay readable.
+        EntityType.URL_CREDENTIALS,
+        re.compile(
+            # Up to the last @ before the path, because people forget to escape one in a password.
+            # An @ with a complete host after it ends the password earlier.
+            r"(?<=[A-Za-z0-9+.\-]://)" rf"(?!{_URL_HOSTS}{_CLOSING_QUOTE})"
+            r"[^\s/?#:@\"<>\[]*:"
+            rf"(?:[^\s/?#@\"<>]|@(?!{_URL_HOSTS}(?:{_CLOSING_QUOTE}|{_NEXT_EMAIL})))+(?=@)"
+        ),
+        None,
+    ),
     # Conservatively cover common numeric birth dates even without a label.
     (
         EntityType.DATE_OF_BIRTH,
@@ -366,6 +385,21 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
         None,
     ),
 ]
+
+
+def _drop_emails_in_credentials(detections: list[Detection]) -> list[Detection]:
+    """`pass@db.example.com` in a URL looks like an email address and would hide the host."""
+    covered = {
+        index
+        for det in detections
+        if det.entity_type == EntityType.URL_CREDENTIALS
+        for index in range(det.start, det.end)
+    }
+    return [
+        det
+        for det in detections
+        if det.entity_type != EntityType.EMAIL_ADDRESS or det.start not in covered
+    ]
 
 
 class RegexDetector:
@@ -400,7 +434,7 @@ class RegexDetector:
                     )
                 )
 
-        return detections
+        return _drop_emails_in_credentials(detections)
 
 
 
