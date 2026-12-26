@@ -195,3 +195,22 @@ def test_cli_spacy_model_reaches_inspect(monkeypatch, capsys):
     monkeypatch.setattr(hybrid, "HybridDetector", FakeDetector)
     cli.main(["inspect", "hello", "--spacy-model", "en_core_web_md"])
     assert seen["spacy_model"] == "en_core_web_md"
+
+
+def test_placeholders_are_numbered_in_reading_order():
+    shield = _shield(entities={EntityType.EMAIL_ADDRESS}, use_ner=False)
+    text = "ann@example.com wrote to bob@example.com, then ann@example.com wrote to cy@example.com"
+    masked = shield.mask(text)
+    assert masked == (
+        "[EMAIL_ADDRESS_1] wrote to [EMAIL_ADDRESS_2], "
+        "then [EMAIL_ADDRESS_1] wrote to [EMAIL_ADDRESS_3]"
+    )
+    assert shield.unmask(masked) == text
+
+
+def test_mask_keeps_the_text_around_the_first_and_last_find():
+    shield = _shield(entities={EntityType.EMAIL_ADDRESS}, use_ner=False)
+    for text in ("a@example.com", "a@example.com b@example.com", "to a@example.com\n"):
+        masked = shield.mask(text)
+        assert "@" not in masked
+        assert shield.unmask(masked) == text

@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .detector.presidio_engine import MissingModelError
 from .entities import EntityType
 from .shield import Shield
 from .vault import Vault
@@ -195,6 +196,9 @@ def main(argv: list[str] | None = None, prog: str = "shieldprompt") -> None:
             _cmd_inspect(args)
         elif command == "map":
             _cmd_map(args)
+    except MissingModelError as exc:
+        print(exc, file=sys.stderr)
+        sys.exit(1)
     except (OSError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
@@ -204,7 +208,7 @@ def _get_text(args) -> str:
     """Get input text from args, file, or stdin."""
     if args.file:
         return Path(args.file).read_text()
-    if args.text:
+    if args.text is not None:
         return args.text
     if not sys.stdin.isatty():
         return sys.stdin.read()
@@ -269,11 +273,12 @@ def _cmd_unmask(args) -> None:
 def _cmd_inspect(args) -> None:
     text = _get_text(args)
     from .detector.hybrid import HybridDetector
+    from .detector.regex_engine import merge_overlaps
     from .entities import REGEX_ENTITIES
 
     entities = REGEX_ENTITIES if args.no_ner else None
     detector = HybridDetector(entities=entities, spacy_model=args.spacy_model)
-    detections = detector.detect(text)
+    detections = merge_overlaps(text, detector.detect(text))
     if args.json:
         print(json.dumps(
             [
@@ -287,7 +292,9 @@ def _cmd_inspect(args) -> None:
         print("No PII detected.")
         return
     for d in detections:
-        print(f"  {d.entity_type:20s}  {d.value!r:30s}  (pos {d.start}-{d.end}, score={d.score:.2f})")
+        # Python 3.11+ formats the enum member as "EntityType.X".
+        entity_type = getattr(d.entity_type, "value", d.entity_type)
+        print(f"  {entity_type:20s}  {d.value!r:30s}  (pos {d.start}-{d.end}, score={d.score:.2f})")
 
 
 def _cmd_map(args) -> None:

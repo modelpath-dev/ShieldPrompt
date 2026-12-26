@@ -281,6 +281,7 @@ Each request gets its own vault, so data never leaks across users.
 - `SSN`
 - `PAN` (Indian income tax number)
 - `AADHAAR` (check digit validated)
+- `GSTIN` (Indian tax ID, check character validated)
 - `CPF` (Brazilian tax number, written form, check digits validated)
 - `UK_NI_NUMBER`
 - `IP_ADDRESS` (IPv4 and IPv6)

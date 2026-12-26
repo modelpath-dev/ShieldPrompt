@@ -25,6 +25,27 @@ def test_inspection_does_not_return_originals(monkeypatch):
     assert 'alice@example.com' not in json.dumps(result)
 
 
+def test_inspection_reports_overlapping_matches_once(monkeypatch):
+    from shieldprompt.detector.regex_engine import Detection
+    from shieldprompt.entities import EntityType
+
+    class FakeDetector:
+        def detect(self, text):
+            return [
+                Detection(EntityType.EMAIL_ADDRESS, text[5:22], 5, 22),
+                Detection(EntityType.EMAIL_ADDRESS, text[5:22], 5, 22),
+                Detection(EntityType.URL, text[11:22], 11, 22),
+            ]
+
+    shield = Shield(entities={'EMAIL_ADDRESS'}, use_ner=False, vault=Vault())
+    monkeypatch.setattr(shield, '_detector', FakeDetector())
+    monkeypatch.setattr(server, '_session_shield', shield)
+    text = 'mail alice@example.com now'
+    result = server._handle_tools_call(1, {'name': 'shield_inspect', 'arguments': {'text': text}})
+    assert result['result']['content'][0]['text'] == '- EMAIL_ADDRESS (pos 5-22)'
+    assert 'alice@example.com' not in json.dumps(result)
+
+
 def test_dispatch_survives_bad_shapes():
     for request in ([1], None, {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': None}):
         assert 'error' in server._dispatch(request)

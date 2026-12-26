@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
+from .presidio_engine import MissingModelError
 from .regex_engine import Detection, RegexDetector
 from ..entities import REGEX_ENTITIES, NER_ENTITIES
 
@@ -53,6 +54,8 @@ class HybridDetector:
     ):
         ner_entities = entities & NER_ENTITIES if entities is not None else None
 
+        missing_model: Optional[MissingModelError] = None
+
         # Try Presidio first.
         try:
             from .presidio_engine import PresidioDetector
@@ -69,6 +72,9 @@ class HybridDetector:
             return detector
         except ImportError as e:
             logger.info("Presidio not available (%s); trying transformer backend", e)
+        except MissingModelError as e:
+            missing_model = e
+            logger.info("%s Trying transformer backend", e)
         except Exception as e:
             logger.warning("Presidio failed to initialize (%s); trying transformer backend", e)
 
@@ -81,6 +87,8 @@ class HybridDetector:
             detector._load()
             return detector
         except Exception as exc:
+            if missing_model is not None:
+                raise missing_model from exc
             raise RuntimeError(
                 "NER was requested but no usable backend could be loaded. "
                 "Install a supported NER model or explicitly select use_ner=False "

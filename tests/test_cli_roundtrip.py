@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 
 import pytest
@@ -205,3 +206,64 @@ def test_inspect_json_omits_matched_values(monkeypatch, capsys):
 def test_inspect_json_with_nothing_to_find(monkeypatch, capsys):
     _run_cli(monkeypatch, "inspect", "nothing sensitive here", "--no-ner", "--json")
     assert json.loads(capsys.readouterr().out) == []
+
+
+def _fake_detector(monkeypatch):
+    """Report one email and one phone number the way the regex and spaCy detectors do together."""
+    from shieldprompt.detector import hybrid
+    from shieldprompt.detector.regex_engine import Detection
+    from shieldprompt.entities import EntityType
+
+    class FakeDetector:
+        def __init__(self, **kwargs):
+            pass
+
+        def detect(self, text):
+            return [
+                Detection(EntityType.EMAIL_ADDRESS, "alice@example.com", 5, 22, 1.0),
+                Detection(EntityType.EMAIL_ADDRESS, "alice@example.com", 5, 22, 1.0),
+                Detection(EntityType.URL, "example.com", 11, 22, 0.5),
+                Detection(EntityType.PHONE_NUMBER, "415-555-1234", 31, 43, 1.0),
+                Detection(EntityType.PHONE_NUMBER, "415-555-1234", 31, 43, 0.4),
+            ]
+
+    monkeypatch.setattr(hybrid, "HybridDetector", FakeDetector)
+    return "Mail alice@example.com or call 415-555-1234"
+
+
+def test_inspect_lists_overlapping_finds_once(monkeypatch, capsys):
+    _run_cli(monkeypatch, "inspect", _fake_detector(monkeypatch))
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split() for line in lines] == [
+        ["EMAIL_ADDRESS", "'alice@example.com'", "(pos", "5-22,", "score=1.00)"],
+        ["PHONE_NUMBER", "'415-555-1234'", "(pos", "31-43,", "score=1.00)"],
+    ]
+
+
+def test_inspect_json_lists_overlapping_finds_once(monkeypatch, capsys):
+    _run_cli(monkeypatch, "inspect", _fake_detector(monkeypatch), "--json")
+    assert json.loads(capsys.readouterr().out) == [
+        {"entity_type": "EMAIL_ADDRESS", "start": 5, "end": 22, "score": 1.0},
+        {"entity_type": "PHONE_NUMBER", "start": 31, "end": 43, "score": 1.0},
+    ]
+
+
+def test_inspect_keeps_separate_finds(monkeypatch, capsys):
+    text = "Mail alice@example.com and bob@example.com"
+    _run_cli(monkeypatch, "inspect", text, "--no-ner", "--json")
+    findings = json.loads(capsys.readouterr().out)
+    assert [(f["start"], f["end"]) for f in findings] == [(5, 22), (27, 42)]
+
+
+def test_inspect_explicit_empty_text_ignores_piped_input(monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", io.StringIO("fiction@example.test"))
+    _run_cli(monkeypatch, "inspect", "--no-ner", "--json", "")
+    assert json.loads(capsys.readouterr().out) == []
+
+
+def test_inspect_omitted_text_reads_piped_input(monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", io.StringIO("fiction@example.test"))
+    _run_cli(monkeypatch, "inspect", "--no-ner", "--json")
+    assert json.loads(capsys.readouterr().out) == [
+        {"entity_type": "EMAIL_ADDRESS", "start": 0, "end": 20, "score": 1.0}
+    ]

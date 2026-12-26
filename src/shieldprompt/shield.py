@@ -78,15 +78,15 @@ class Shield:
         if not detections:
             return text
 
-        # Sort by position descending so replacements don't shift indices
-        detections.sort(key=lambda d: d.start, reverse=True)
-
-        result = text
+        # merge_overlaps returns the finds in reading order, so the first name is [PERSON_1].
+        pieces: list[str] = []
+        end = 0
         for det in detections:
-            token = self.vault.store(det.entity_type, det.value)
-            result = result[:det.start] + token + result[det.end:]
-
-        return result
+            pieces.append(text[end:det.start])
+            pieces.append(self.vault.store(det.entity_type, det.value))
+            end = det.end
+        pieces.append(text[end:])
+        return "".join(pieces)
 
     def unmask(self, text: str) -> str:
         """Restore tokens in text back to their real values."""

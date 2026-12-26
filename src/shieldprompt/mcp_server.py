@@ -21,6 +21,7 @@ import sys
 from typing import Any
 
 from . import __version__
+from .detector.regex_engine import merge_overlaps
 from .entities import EntityType
 from .shield import Shield
 from .vault import Vault
@@ -129,12 +130,11 @@ def _handle_tools_call(id: Any, params: dict) -> dict:
 
         elif name == "shield_inspect":
             shield = _get_shield()
-            detections = shield._detector.detect(args["text"])
+            detections = merge_overlaps(args["text"], shield._detector.detect(args["text"]))
             lines = []
             for d in detections:
-                lines.append(
-                    f"- {d.entity_type} (pos {d.start}-{d.end})"
-                )
+                entity_type = getattr(d.entity_type, "value", d.entity_type)
+                lines.append(f"- {entity_type} (pos {d.start}-{d.end})")
             result = "\n".join(lines) if lines else "No PII detected."
             return _make_response(id, {
                 "content": [{"type": "text", "text": result}],

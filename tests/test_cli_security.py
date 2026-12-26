@@ -154,3 +154,25 @@ def test_symlink_source_is_not_replaced(tmp_path):
         mask(alias)
     assert alias.is_symlink()
     assert source.read_text() == "fixture@example.test"
+
+
+@pytest.mark.parametrize("command", ["mask", "pii", "inspect"])
+def test_cli_missing_spacy_model_is_one_line(monkeypatch, capsys, caplog, command):
+    pytest.importorskip("presidio_analyzer")
+    from shieldprompt.detector.ner_engine import NERDetector
+
+    def no_transformers(self):
+        raise ImportError("transformers is not installed")
+
+    monkeypatch.setattr(NERDetector, "_load", no_transformers)
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main([command, "Ask Priya about the refund.", "--spacy-model", "xx_made_up_model"])
+    assert exit_info.value.code == 1
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert output.err == (
+        "The spaCy model xx_made_up_model isn't installed. "
+        "Run: python -m spacy download xx_made_up_model\n"
+    )
+    # Without a logging setup, Python prints warnings to stderr as well.
+    assert [record for record in caplog.records if record.levelname == "WARNING"] == []

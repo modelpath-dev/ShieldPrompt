@@ -3,6 +3,8 @@
 Thanks for your interest in improving ShieldPrompt. This guide covers how to
 propose changes and how maintainers cut releases.
 
+If you’ve found ShieldPrompt useful, you can also [star the repository](https://github.com/modelpath-dev/ShieldPrompt) to help others find it.
+
 ## Workflow
 
 All changes land through pull requests into `stage`. `stage` is promoted to

@@ -131,8 +131,15 @@ def test_missing_spacy_model_never_triggers_download(monkeypatch):
     def missing_model(name):
         raise OSError('synthetic missing model')
     monkeypatch.setitem(sys.modules, 'spacy', SimpleNamespace(load=missing_model))
-    with pytest.raises(RuntimeError, match='Install it explicitly'):
+    with pytest.raises(RuntimeError, match='python -m spacy download en_core_web_sm'):
         PresidioDetector()._ensure_spacy_model()
+
+
+def test_missing_spacy_model_still_stops_the_library(monkeypatch):
+    pytest.importorskip("presidio_analyzer")
+    monkeypatch.setattr(NERDetector, '_load', lambda self: (_ for _ in ()).throw(ImportError()))
+    with pytest.raises(RuntimeError, match="python -m spacy download xx_made_up_model"):
+        Shield(entities={'PERSON'}, spacy_model='xx_made_up_model')
 
 
 def test_presidio_explicit_configuration_keeps_default_organization(monkeypatch):

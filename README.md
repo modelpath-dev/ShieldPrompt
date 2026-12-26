@@ -4,6 +4,7 @@
 [![pypi](https://img.shields.io/pypi/v/shieldprompt)](https://pypi.org/project/shieldprompt/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![good first issues](https://img.shields.io/github/issues/modelpath-dev/ShieldPrompt/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/modelpath-dev/ShieldPrompt/labels/good%20first%20issue)
+[![GitHub stars for ShieldPrompt](https://img.shields.io/github/stars/modelpath-dev/ShieldPrompt?style=social)](https://github.com/modelpath-dev/ShieldPrompt)
 
 **Mask personal data before a prompt reaches an LLM, then put the real values
 back in the reply.**
@@ -21,6 +22,8 @@ middleware or a command line tool.
 
 Detection is best effort and can miss things. Check the masked text before you
 send anything sensitive.
+
+> ⭐ **Found this project useful?** [Star ShieldPrompt on GitHub](https://github.com/modelpath-dev/ShieldPrompt) to help more developers discover it.
 
 ## Install
 
@@ -82,8 +85,8 @@ text out of git, and out of any folder or tool the model can read.
 |---|---|---|
 | Contact details | email, phone number, IP address | URL |
 | Money | card number (Luhn checked) | IBAN, amount |
-| National IDs | US SSN, Indian PAN and Aadhaar, Brazilian CPF, UK National Insurance | |
-| Secrets | AWS, OpenAI, GitHub, Stripe, Slack, Google and Hugging Face keys, JSON Web Tokens, PEM private key blocks | |
+| National IDs | US SSN, Indian PAN, Aadhaar and GSTIN, Brazilian CPF, UK National Insurance | |
+| Secrets | AWS, OpenAI, GitHub, GitLab, npm, Stripe, Slack, Google and Hugging Face keys, JSON Web Tokens, PEM private key blocks | |
 | Webhook URLs | Slack and Discord | |
 | From context | name, company, place | |
 | Dates | | 3 March 2024, 04/12/1990 |

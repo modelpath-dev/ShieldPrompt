@@ -53,6 +53,10 @@ _LABEL_MAP: dict[str, str] = {
 }
 
 
+class MissingModelError(RuntimeError):
+    """The spaCy model isn't installed. The message says how to install it."""
+
+
 class PresidioDetector:
     """Presidio-backed detector. Loads spaCy + analyzer lazily on first use."""
 
@@ -77,9 +81,9 @@ class PresidioDetector:
         except OSError:
             pass
 
-        raise RuntimeError(
-            "The configured spaCy model is not installed. Install it explicitly "
-            "before enabling NER."
+        raise MissingModelError(
+            f"The spaCy model {self._spacy_model} isn't installed. "
+            f"Run: python -m spacy download {self._spacy_model}"
         )
 
     def _load(self) -> None:
