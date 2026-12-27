@@ -91,6 +91,8 @@ text out of git, and out of any folder or tool the model can read.
 | From context | name, company, place | |
 | Dates | | 3 March 2024, 04/12/1990 |
 
+Run `shieldprompt entities` to list the names accepted by `mask --entities`, how each is detected and whether it is enabled by default.
+
 To mask everything in the table:
 
 ```python

@@ -25,7 +25,7 @@ from pathlib import Path
 
 from . import __version__
 from .detector.presidio_engine import MissingModelError
-from .entities import EntityType
+from .entities import ALL_ENTITIES, DEFAULT_ENTITIES, NER_ENTITIES, EntityType
 from .shield import Shield
 from .vault import Vault
 
@@ -108,6 +108,7 @@ def _build_parser(prog: str = "shieldprompt") -> argparse.ArgumentParser:
         "--version", action="version", version=f"%(prog)s {__version__}"
     )
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("entities", help="List names for mask --entities and their defaults")
 
     # --- mask ---
     mask_p = sub.add_parser("mask", aliases=["pii"], help="Mask PII in text")
@@ -188,7 +189,9 @@ def main(argv: list[str] | None = None, prog: str = "shieldprompt") -> None:
     }.get(args.command, args.command)
 
     try:
-        if command == "mask":
+        if command == "entities":
+            _cmd_entities()
+        elif command == "mask":
             _cmd_mask(args)
         elif command == "unmask":
             _cmd_unmask(args)
@@ -202,6 +205,14 @@ def main(argv: list[str] | None = None, prog: str = "shieldprompt") -> None:
     except (OSError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
+
+
+def _cmd_entities() -> None:
+    print(f"{'Entity':<24} {'Detector':<10} Default")
+    for entity in sorted(ALL_ENTITIES, key=lambda e: e.value):
+        detector = "NER" if entity in NER_ENTITIES else "regex"
+        enabled = "yes" if entity in DEFAULT_ENTITIES else "no"
+        print(f"{entity.value:<24} {detector:<10} {enabled}")
 
 
 def _get_text(args) -> str:
@@ -231,7 +242,12 @@ def _cmd_mask(args) -> None:
     text = _get_text(args)
     if args.in_place and re.search(r"\[[A-Z][A-Z_]*_\d+\]", text):
         raise ValueError("Refusing to mask token-containing text in-place; restore it first")
-    entities = {EntityType(e) for e in args.entities} if args.entities else None
+    try:
+        entities = {EntityType(e) for e in args.entities} if args.entities else None
+    except ValueError as exc:
+        raise ValueError(
+            f"{exc}. Run 'shieldprompt entities' to list the supported names."
+        ) from exc
     vault = Vault()
     shield = Shield(
         entities=entities,

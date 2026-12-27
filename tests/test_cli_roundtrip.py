@@ -8,11 +8,60 @@ import json
 import pytest
 
 from shieldprompt import cli
+from shieldprompt.entities import ALL_ENTITIES, DEFAULT_ENTITIES, NER_ENTITIES
 
 
 def _run_cli(monkeypatch, *argv):
     monkeypatch.setattr("sys.argv", ["shieldprompt", *argv])
     cli.main()
+
+
+def test_entities_lists_mask_choices_without_input(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    _run_cli(monkeypatch, "entities")
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].split() == ["Entity", "Detector", "Default"]
+    rows = [line.split() for line in lines[1:]]
+    assert rows == [
+        [entity.value, "NER" if entity in NER_ENTITIES else "regex",
+         "yes" if entity in DEFAULT_ENTITIES else "no"]
+        for entity in sorted(ALL_ENTITIES, key=lambda e: e.value)
+    ]
+    assert ["EMAIL_ADDRESS", "regex", "yes"] in rows
+    assert ["PERSON", "NER", "yes"] in rows
+    assert ["URL", "regex", "no"] in rows
+    assert not list(tmp_path.iterdir())
+
+
+def test_mask_invalid_entity_name_points_to_entities_command(monkeypatch, capsys):
+    with pytest.raises(SystemExit) as excinfo:
+        _run_cli(
+            monkeypatch,
+            "mask",
+            "hi alice@example.com",
+            "--entities",
+            "EMAIL_ADDRESS",
+            "EMAIL",
+            "--no-ner",
+        )
+    captured = capsys.readouterr()
+    assert excinfo.value.code == 1
+    assert captured.out == ""
+    assert "'EMAIL' is not a valid EntityType" in captured.err
+    assert "shieldprompt entities" in captured.err
+    assert "alice@example.com" not in captured.err
+
+
+def test_mask_valid_entity_name_still_masks(monkeypatch, capsys):
+    _run_cli(
+        monkeypatch,
+        "mask",
+        "hi alice@example.com",
+        "--entities",
+        "EMAIL_ADDRESS",
+        "--no-ner",
+    )
+    assert capsys.readouterr().out == "hi [EMAIL_ADDRESS_1]\n"
 
 
 def test_file_mask_unmask_roundtrip_with_default_sidecar(tmp_path, monkeypatch, capsys):
