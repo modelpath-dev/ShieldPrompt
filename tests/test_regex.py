@@ -278,6 +278,7 @@ def test_url_detection():
         ("postgres://app:abc'def@db/app", "app:abc'def"),
         ("postgres://o'neil:s3cretPass@db/app", "o'neil:s3cretPass"),
         ("postgres://app':1234'@db/app", "app':1234'"),
+        ("postgres://app':'s3cretPass@localhost/app", "app':'s3cretPass"),
         # A scheme can end in +, - or a dot.
         ("demo+://app:s3cretPass@db/x", "app:s3cretPass"),
         ("demo-://app:s3cretPass@db/x", "app:s3cretPass"),
@@ -291,6 +292,7 @@ def test_url_detection():
         ("'postgres://app:s3cretPass@db',ann@example.com", "app:s3cretPass"),
         ("('postgres://app:s3cretPass@db'),('ann@example.com')", "app:s3cretPass"),
         ("{'url':'postgres://app:s3cretPass@db','mail':'ann@example.com'}", "app:s3cretPass"),
+        ("postgres://app:s3cretPass@db:5432|INFO|user=ann@example.com", "app:s3cretPass"),
         # Not an email address, so all of it is still the password.
         ("postgres://app:p@ss,word@localhost/app", "app:p@ss,word"),
     ],
@@ -314,6 +316,13 @@ def test_url_credentials_detection(url, credentials):
         "{'url': 'http://localhost:3000','mail':'me@example.com'}",
         "['http://localhost','x:y','me@example.com']",
         "{url:'http://localhost:3000',mail:'me@example.com'}",
+        "{'text':'see http://localhost:3000','mail':'me@example.com'}",
+        # Delimited logs: the port and the next address are not a password.
+        "http://localhost:3000|me@example.com",
+        "http://localhost:3000,me@example.com",
+        "http://[::1]:3000;me@example.com",
+        "http://localhost:3000|INFO|user=me@example.com",
+        "http://example.com|user:me@example.com",
         "http://[::1]:8080/a@b",
         "ratio 3:4 @home",
     ],
