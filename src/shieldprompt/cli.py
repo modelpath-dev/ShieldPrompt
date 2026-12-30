@@ -227,6 +227,11 @@ def _get_text(args) -> str:
     sys.exit(1)
 
 
+def _write_stdout(text: str) -> None:
+    """Write text to stdout, appending one newline only when missing."""
+    print(text, end="" if text.endswith("\n") else "\n")
+
+
 def _cmd_mask(args) -> None:
     if args.in_place and not args.file:
         print("Error: --in-place requires --file", file=sys.stderr)
@@ -263,7 +268,7 @@ def _cmd_mask(args) -> None:
         _atomic_write(args.file, masked)
         print(f"Masked file in-place: {args.file}", file=sys.stderr)
     else:
-        print(masked)
+        _write_stdout(masked)
     if vault_path:
         print(f"Vault saved to {vault_path}", file=sys.stderr)
 
@@ -283,7 +288,7 @@ def _cmd_unmask(args) -> None:
         _atomic_write(args.file, unmasked)
         print(f"Unmasked file in-place: {args.file}", file=sys.stderr)
     else:
-        print(unmasked)
+        _write_stdout(unmasked)
 
 
 def _cmd_inspect(args) -> None:

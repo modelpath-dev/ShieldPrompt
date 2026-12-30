@@ -332,3 +332,23 @@ def test_inspect_omitted_text_reads_piped_input(monkeypatch, capsys):
     assert json.loads(capsys.readouterr().out) == [
         {"entity_type": "EMAIL_ADDRESS", "start": 0, "end": 20, "score": 1.0}
     ]
+
+
+@pytest.mark.parametrize(
+    ("suffix", "expected_suffix"),
+    [("", "\n"), ("\n", "\n"), ("\n\n", "\n\n")],
+)
+def test_mask_and_unmask_avoid_extra_trailing_newline(
+    tmp_path, monkeypatch, capsys, suffix, expected_suffix
+):
+    vault_path = tmp_path / "vault.json"
+    monkeypatch.setattr("sys.stdin", io.StringIO(f"To alice@example.com{suffix}"))
+    _run_cli(monkeypatch, "mask", "--no-ner", "--save-vault", str(vault_path))
+    masked_out = capsys.readouterr().out
+    assert masked_out == f"To [EMAIL_ADDRESS_1]{expected_suffix}"
+
+    monkeypatch.setattr("sys.stdin", io.StringIO(f"To [EMAIL_ADDRESS_1]{suffix}"))
+    _run_cli(monkeypatch, "unmask", "--vault", str(vault_path))
+    unmasked_out = capsys.readouterr().out
+    assert unmasked_out == f"To alice@example.com{expected_suffix}"
+
