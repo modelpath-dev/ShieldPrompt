@@ -64,6 +64,22 @@ def test_mask_valid_entity_name_still_masks(monkeypatch, capsys):
     assert capsys.readouterr().out == "hi [EMAIL_ADDRESS_1]\n"
 
 
+@pytest.mark.parametrize(
+    ("extra_args", "expected_stdout"),
+    [
+        ((), "https://example.org/demo and [EMAIL_ADDRESS_1]\n"),
+        (("--entities", "URL"), "[URL_1] and alice@example.com\n"),
+        (("--entities", "URL", "EMAIL_ADDRESS"), "[URL_1] and [EMAIL_ADDRESS_1]\n"),
+    ],
+)
+def test_mask_url_and_email_entities_replace_defaults(
+    monkeypatch, capsys, extra_args, expected_stdout
+):
+    text = "https://example.org/demo and alice@example.com"
+    _run_cli(monkeypatch, "mask", text, "--no-ner", *extra_args)
+    assert capsys.readouterr().out == expected_stdout
+
+
 def test_file_mask_unmask_roundtrip_with_default_sidecar(tmp_path, monkeypatch, capsys):
     original = (
         "Name Alice\n"
