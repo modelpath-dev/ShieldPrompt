@@ -131,6 +131,24 @@ def test_file_mask_unmask_roundtrip_with_default_sidecar(tmp_path, monkeypatch, 
     assert restored == original
 
 
+@pytest.mark.parametrize(
+    "line_endings",
+    [(b"\r\n", b"\r\n"), (b"\r\n", b"\n")],
+)
+def test_in_place_roundtrip_preserves_line_endings(tmp_path, monkeypatch, line_endings):
+    first, second = line_endings
+    text_path = tmp_path / "notes.txt"
+    original = b"To alice@example.com" + first + b"Next line" + second
+    text_path.write_bytes(original)
+
+    _run_cli(monkeypatch, "mask", "--file", str(text_path), "--in-place", "--no-ner")
+    expected_masked = b"To [EMAIL_ADDRESS_1]" + first + b"Next line" + second
+    assert text_path.read_bytes() == expected_masked
+
+    _run_cli(monkeypatch, "unmask", "--file", str(text_path), "--in-place")
+    assert text_path.read_bytes() == original
+
+
 def test_short_aliases_pii_and_retrace(tmp_path, monkeypatch):
     original = "Email alice@example.com and phone +1-415-555-1234"
     text_path = tmp_path / "secret.txt"
