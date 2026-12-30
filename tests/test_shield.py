@@ -214,3 +214,14 @@ def test_mask_keeps_the_text_around_the_first_and_last_find():
         masked = shield.mask(text)
         assert "@" not in masked
         assert shield.unmask(masked) == text
+
+
+def test_unmask_reordered_and_repeated_email_placeholders():
+    shield = _shield(entities={EntityType.EMAIL_ADDRESS}, use_ner=False)
+    masked = shield.mask("From alice@example.com to bob@example.com, cc alice@example.com")
+    assert masked == "From [EMAIL_ADDRESS_1] to [EMAIL_ADDRESS_2], cc [EMAIL_ADDRESS_1]"
+
+    reply = "Copy [EMAIL_ADDRESS_2], then [EMAIL_ADDRESS_1] and [EMAIL_ADDRESS_2] again."
+    assert shield.unmask(reply) == (
+        "Copy bob@example.com, then alice@example.com and bob@example.com again."
+    )
