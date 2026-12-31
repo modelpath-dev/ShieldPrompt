@@ -80,3 +80,15 @@ def test_context_var_isolation():
     assert v.restore("[PERSON_1]") == "Alice"
 
     reset_vault(tok)
+
+
+def test_from_dict_resumes_after_highest_email_token_regardless_of_entry_order():
+    vault = Vault.from_dict({
+        "[EMAIL_ADDRESS_7]": "a@example.test",
+        "[EMAIL_ADDRESS_2]": "b@example.test",
+    })
+    token = vault.store("EMAIL_ADDRESS", "c@example.test")
+    assert token == "[EMAIL_ADDRESS_8]"
+    assert vault.restore("[EMAIL_ADDRESS_7]") == "a@example.test"
+    assert vault.restore("[EMAIL_ADDRESS_2]") == "b@example.test"
+    assert vault.restore(token) == "c@example.test"
