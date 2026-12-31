@@ -31,8 +31,8 @@ from .vault import Vault
 
 
 def _load_vault(path: str) -> Vault:
-    """Load vault mappings from a JSON file."""
-    data = json.loads(Path(path).read_text())
+    """Load vault mappings from a JSON file, with or without a UTF-8 BOM."""
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     return Vault.from_dict(data)
 
 

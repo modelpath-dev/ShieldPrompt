@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+from pathlib import Path
 
 import pytest
 
@@ -14,6 +15,21 @@ from shieldprompt.entities import ALL_ENTITIES, DEFAULT_ENTITIES, NER_ENTITIES
 def _run_cli(monkeypatch, *argv):
     monkeypatch.setattr("sys.argv", ["shieldprompt", *argv])
     cli.main()
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"], ids=["plain", "with-bom"])
+def test_unmask_reads_vault_with_or_without_bom(tmp_path, monkeypatch, capsys, encoding):
+    vault = tmp_path / "demo.json"
+    data = {"[EMAIL_ADDRESS_1]": "alice@example.com"}
+    vault.write_text(json.dumps(data), encoding=encoding)
+    before = vault.read_bytes()
+
+    _run_cli(monkeypatch, "unmask", "Hi [EMAIL_ADDRESS_1]", "--vault", str(vault))
+
+    captured = capsys.readouterr()
+    assert captured.out.strip() == "Hi alice@example.com"
+    assert captured.err == ""
+    assert vault.read_bytes() == before
 
 
 def test_entities_lists_mask_choices_without_input(tmp_path, monkeypatch, capsys):
