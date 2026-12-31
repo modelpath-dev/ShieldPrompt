@@ -52,6 +52,18 @@ def test_mask_and_track():
     assert mappings["[EMAIL_ADDRESS_1]"] == "alice@test.com"
 
 
+def test_mask_and_track_returns_independent_snapshot():
+    shield = _shield(entities={EntityType.EMAIL_ADDRESS}, use_ner=False)
+    first, snapshot = shield.mask_and_track("alice@example.com")
+    second = shield.mask("bob@example.com")
+
+    assert sorted(snapshot) == ["[EMAIL_ADDRESS_1]"]
+    assert snapshot["[EMAIL_ADDRESS_1]"] == "alice@example.com"
+
+    snapshot.clear()
+    assert shield.unmask(f"{second} then {first}") == "bob@example.com then alice@example.com"
+
+
 def test_no_pii_passthrough():
     shield = _shield(entities={EntityType.EMAIL_ADDRESS}, use_ner=False)
     text = "The weather is nice today."
