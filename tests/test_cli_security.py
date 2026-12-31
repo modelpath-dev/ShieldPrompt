@@ -9,6 +9,15 @@ from shieldprompt import cli
 from shieldprompt.vault import Vault
 
 
+def make_symlink(alias, target):
+    try:
+        alias.symlink_to(target)
+    except OSError as error:
+        if getattr(error, "winerror", None) == 1314:
+            pytest.skip("Windows account lacks the privilege to create a symbolic link")
+        raise
+
+
 def mask(source, *extra):
     cli.main(["mask", "--file", str(source), "--in-place", "--no-ner", "--entities", "EMAIL_ADDRESS", *extra])
 
@@ -60,7 +69,7 @@ def test_source_vault_alias_rejected(tmp_path, alias):
     source.write_text("fixture@example.test")
     vault = source if alias == "same" else tmp_path / "vault"
     if alias == "symlink":
-        vault.symlink_to(source)
+        make_symlink(vault, source)
     elif alias == "hardlink":
         os.link(source, vault)
     with pytest.raises(SystemExit):
@@ -68,14 +77,16 @@ def test_source_vault_alias_rejected(tmp_path, alias):
     assert source.read_text() == "fixture@example.test"
 
 
-def test_vault_cannot_overwrite_existing_or_symlink(tmp_path):
+@pytest.mark.parametrize("symlink", [False, True], ids=["regular", "symlink"])
+def test_vault_cannot_overwrite_existing_or_symlink(tmp_path, symlink):
     existing = tmp_path / "existing"
     existing.write_text("keep")
-    alias = tmp_path / "alias"
-    alias.symlink_to(existing)
-    for path in (existing, alias):
-        with pytest.raises(FileExistsError):
-            cli._save_vault(Vault(), str(path))
+    path = existing
+    if symlink:
+        path = tmp_path / "alias"
+        make_symlink(path, existing)
+    with pytest.raises(FileExistsError):
+        cli._save_vault(Vault(), str(path))
     assert existing.read_text() == "keep"
     assert not list(tmp_path.glob(".shieldprompt-*"))
 
@@ -149,7 +160,7 @@ def test_symlink_source_is_not_replaced(tmp_path):
     source = tmp_path / "source"
     source.write_text("fixture@example.test")
     alias = tmp_path / "alias"
-    alias.symlink_to(source)
+    make_symlink(alias, source)
     with pytest.raises(SystemExit):
         mask(alias)
     assert alias.is_symlink()
