@@ -391,3 +391,26 @@ def test_map_help_warns_output_includes_original_values(monkeypatch, capsys):
     help_text = " ".join(capsys.readouterr().out.split())
     assert "includes original values even with --json" in help_text
     assert "keep it private" in help_text
+
+
+def test_two_file_roundtrip_with_explicit_vault(tmp_path, monkeypatch, capsys):
+    src = tmp_path / "input.txt"
+    reply = tmp_path / "response.txt"
+    vault = tmp_path / "private.json"
+    src.write_bytes(b"Ask alice@example.com")
+    reply.write_bytes(b"Reply to [EMAIL_ADDRESS_1]")
+
+    _run_cli(monkeypatch, "mask", "--file", str(src), "--no-ner", "--save-vault", str(vault))
+    out, err = capsys.readouterr()
+    assert out == "Ask [EMAIL_ADDRESS_1]\n"
+    assert str(vault) in err
+    vault_bytes = vault.read_bytes()
+
+    _run_cli(monkeypatch, "unmask", "--file", str(reply), "--vault", str(vault))
+    out, _ = capsys.readouterr()
+    assert out == "Reply to alice@example.com\n"
+
+    assert src.read_bytes() == b"Ask alice@example.com"
+    assert reply.read_bytes() == b"Reply to [EMAIL_ADDRESS_1]"
+    assert vault.read_bytes() == vault_bytes
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["input.txt", "private.json", "response.txt"]
