@@ -428,3 +428,25 @@ def test_two_file_roundtrip_with_explicit_vault(tmp_path, monkeypatch, capsys):
     assert reply.read_bytes() == b"Reply to [EMAIL_ADDRESS_1]"
     assert vault.read_bytes() == vault_bytes
     assert sorted(p.name for p in tmp_path.iterdir()) == ["input.txt", "private.json", "response.txt"]
+
+
+def test_map_json_prefers_explicit_vault_over_sidecar(tmp_path, monkeypatch, capsys):
+    reply = tmp_path / "reply.txt"
+    sidecar = tmp_path / "reply.txt.shieldprompt.vault.json"
+    chosen = tmp_path / "chosen.json"
+    reply.write_bytes(b"[EMAIL_ADDRESS_1]")
+    sidecar.write_bytes(b'{"[EMAIL_ADDRESS_1]": "first@example.test"}')
+    chosen.write_bytes(b'{"[EMAIL_ADDRESS_1]": "second@example.test"}')
+    before = {path: path.read_bytes() for path in (reply, sidecar, chosen)}
+
+    _run_cli(monkeypatch, "map", "--json", "--file", str(reply))
+    out, err = capsys.readouterr()
+    assert json.loads(out) == {"[EMAIL_ADDRESS_1]": "first@example.test"}
+    assert err == ""
+    assert {path: path.read_bytes() for path in before} == before
+
+    _run_cli(monkeypatch, "map", "--json", "--file", str(reply), "--vault", str(chosen))
+    out, err = capsys.readouterr()
+    assert json.loads(out) == {"[EMAIL_ADDRESS_1]": "second@example.test"}
+    assert err == ""
+    assert {path: path.read_bytes() for path in before} == before
