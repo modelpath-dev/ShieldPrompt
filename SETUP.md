@@ -346,6 +346,40 @@ answer = ask_llm("Draft a reply to alice@example.com about Friday.")
 # `answer` still mentions alice@example.com — the model never saw it.
 ```
 
+To see exactly what the decorator sends and returns without calling any API, use a local echo function instead:
+
+```python
+from shieldprompt import mask_pii
+
+seen = []
+
+@mask_pii(entities=["EMAIL_ADDRESS"], use_ner=False)
+def echo(prompt: str) -> str:
+    seen.append(prompt)  # what the wrapped function receives
+    return prompt
+
+result = echo("Send to alice@example.com")
+print(seen)    # ['Send to [EMAIL_ADDRESS_1]']
+print(result)  # Send to alice@example.com
+assert seen == ["Send to [EMAIL_ADDRESS_1]"]
+assert result == "Send to alice@example.com"
+
+seen.clear()
+
+@mask_pii(entities=["EMAIL_ADDRESS"], use_ner=False, unmask_response=False)
+def echo_masked(prompt: str) -> str:
+    seen.append(prompt)
+    return prompt
+
+result = echo_masked("Send to alice@example.com")
+print(seen)    # ['Send to [EMAIL_ADDRESS_1]']
+print(result)  # Send to [EMAIL_ADDRESS_1]
+assert seen == ["Send to [EMAIL_ADDRESS_1]"]
+assert result == "Send to [EMAIL_ADDRESS_1]"
+```
+
+In both cases the wrapped function receives the masked text. The default restores the original value in the reply returned to the caller; `unmask_response=False` disables that restoration, so the reply keeps the placeholder while the function still receives masked text.
+
 Works with `async def` too — the decorator detects sync vs async
 automatically.
 
