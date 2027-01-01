@@ -370,7 +370,7 @@ def test_mask_and_unmask_avoid_extra_trailing_newline(
 
 
 @pytest.mark.parametrize("entrypoint", ["mask", "pii"])
-def test_mask_help_explains_entity_selection_replaces_default(monkeypatch, capsys, entrypoint):
+def test_mask_help_explains_entity_selection_and_vault_privacy(monkeypatch, capsys, entrypoint):
     with pytest.raises(SystemExit) as excinfo:
         if entrypoint == "pii":
             monkeypatch.setattr("sys.argv", ["pii", "--help"])
@@ -382,6 +382,10 @@ def test_mask_help_explains_entity_selection_replaces_default(monkeypatch, capsy
     assert "replaces the default selection" in help_text
     assert "--entities URL EMAIL_ADDRESS" in help_text
     assert "shieldprompt entities" in help_text
+    assert "notes.txt.shieldprompt.vault.json" in help_text
+    assert "--save-vault" in help_text
+    assert "original values in plaintext" in help_text
+    assert "keep it private" in help_text
 
 
 def test_inspect_help_warns_default_output_includes_matched_values(monkeypatch, capsys):

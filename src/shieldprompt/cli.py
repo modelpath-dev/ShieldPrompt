@@ -125,13 +125,18 @@ def _build_parser(prog: str = "shieldprompt") -> argparse.ArgumentParser:
         ),
     )
     mask_p.add_argument(
-        "--save-vault", "-s", help="Save vault mappings to JSON file"
+        "--save-vault",
+        "-s",
+        help="Choose a vault path. The vault contains original values in plaintext; keep it private.",
     )
     mask_p.add_argument(
         "--in-place",
         "-i",
         action="store_true",
-        help="When used with --file, overwrite the file with masked text",
+        help=(
+            "Overwrite the input with masked text. With --file notes.txt, the default "
+            "vault is notes.txt.shieldprompt.vault.json. Use --save-vault to change it."
+        ),
     )
     mask_p.add_argument("--no-ner", action="store_true", help="Disable NER model")
     mask_p.add_argument(
