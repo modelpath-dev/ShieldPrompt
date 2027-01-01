@@ -122,3 +122,14 @@ def test_reset_nested_vault_restores_outer_vault():
         assert active.restore("[EMAIL_ADDRESS_1]") == "outer@example.test"
     finally:
         reset_vault(outer_token)
+
+
+def test_reloaded_vault_reuses_existing_email_placeholder():
+    vault = Vault.from_dict({"[EMAIL_ADDRESS_7]": "first@example.test"})
+    assert vault.store("EMAIL_ADDRESS", "first@example.test") == "[EMAIL_ADDRESS_7]"
+    assert vault.mappings == {"[EMAIL_ADDRESS_7]": "first@example.test"}
+
+    token = vault.store("EMAIL_ADDRESS", "next@example.test")
+    assert token == "[EMAIL_ADDRESS_8]"
+    assert vault.restore("[EMAIL_ADDRESS_7]") == "first@example.test"
+    assert vault.restore(token) == "next@example.test"
