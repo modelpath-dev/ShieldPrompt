@@ -69,6 +69,32 @@ def test_mask_invalid_entity_name_points_to_entities_command(monkeypatch, capsys
     assert "alice@example.com" not in captured.err
 
 
+def test_mask_invalid_entity_leaves_piped_input_unread(monkeypatch, capsys):
+    stream = io.StringIO("fiction@example.test\n")
+    monkeypatch.setattr("sys.stdin", stream)
+
+    with pytest.raises(SystemExit) as excinfo:
+        _run_cli(monkeypatch, "mask", "--entities", "EMAIL_ADDRESS", "EMAIL", "--no-ner")
+
+    captured = capsys.readouterr()
+    assert excinfo.value.code == 1
+    assert captured.out == ""
+    assert "'EMAIL' is not a valid EntityType" in captured.err
+    assert "shieldprompt entities" in captured.err
+    assert stream.tell() == 0
+
+
+def test_mask_valid_entity_consumes_and_masks_piped_input(monkeypatch, capsys):
+    text = "Contact fiction@example.test today\n"
+    stream = io.StringIO(text)
+    monkeypatch.setattr("sys.stdin", stream)
+
+    _run_cli(monkeypatch, "mask", "--entities", "EMAIL_ADDRESS", "--no-ner")
+
+    assert stream.tell() == len(text)
+    assert capsys.readouterr().out == "Contact [EMAIL_ADDRESS_1] today\n"
+
+
 def test_mask_valid_entity_name_still_masks(monkeypatch, capsys):
     _run_cli(
         monkeypatch,

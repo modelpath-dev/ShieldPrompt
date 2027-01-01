@@ -272,15 +272,15 @@ def _cmd_mask(args) -> None:
         _validate_paths(args.file, vault_path, args.in_place)
         if os.path.lexists(vault_path):
             raise ValueError("Vault already exists; preserve it and choose a new vault path")
-    text = _get_text(args)
-    if args.in_place and re.search(r"\[[A-Z][A-Z_]*_\d+\]", text):
-        raise ValueError("Refusing to mask token-containing text in-place; restore it first")
     try:
         entities = {EntityType(e) for e in args.entities} if args.entities else None
     except ValueError as exc:
         raise ValueError(
             f"{exc}. Run 'shieldprompt entities' to list the supported names."
         ) from exc
+    text = _get_text(args)
+    if args.in_place and re.search(r"\[[A-Z][A-Z_]*_\d+\]", text):
+        raise ValueError("Refusing to mask token-containing text in-place; restore it first")
     vault = Vault()
     shield = Shield(
         entities=entities,
