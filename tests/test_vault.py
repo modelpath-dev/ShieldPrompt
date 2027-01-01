@@ -99,3 +99,26 @@ def test_from_dict_resumes_after_highest_email_token_regardless_of_entry_order()
     assert vault.restore("[EMAIL_ADDRESS_7]") == "a@example.test"
     assert vault.restore("[EMAIL_ADDRESS_2]") == "b@example.test"
     assert vault.restore(token) == "c@example.test"
+
+
+def test_reset_nested_vault_restores_outer_vault():
+    outer = Vault()
+    outer.store("EMAIL_ADDRESS", "outer@example.test")
+    inner = Vault()
+    inner.store("EMAIL_ADDRESS", "inner@example.test")
+
+    outer_token = set_vault(outer)
+    try:
+        inner_token = set_vault(inner)
+        try:
+            active = get_vault()
+            assert active is inner
+            assert active.restore("[EMAIL_ADDRESS_1]") == "inner@example.test"
+        finally:
+            reset_vault(inner_token)
+
+        active = get_vault()
+        assert active is outer
+        assert active.restore("[EMAIL_ADDRESS_1]") == "outer@example.test"
+    finally:
+        reset_vault(outer_token)
