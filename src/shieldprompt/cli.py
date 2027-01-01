@@ -233,9 +233,12 @@ def _cmd_entities() -> None:
         print(f"{entity.value:<24} {detector:<10} {enabled}")
 
 
-def _get_text(args) -> str:
+def _get_text(args, *, preserve_newlines: bool = False) -> str:
     """Get input text from args, file, or stdin."""
     if args.file:
+        if preserve_newlines:
+            with Path(args.file).open(newline="") as stream:
+                return stream.read()
         return Path(args.file).read_text()
     if args.text is not None:
         return args.text
@@ -262,7 +265,7 @@ def _cmd_mask(args) -> None:
         _validate_paths(args.file, vault_path, args.in_place)
         if os.path.lexists(vault_path):
             raise ValueError("Vault already exists; preserve it and choose a new vault path")
-    text = _get_text(args)
+    text = _get_text(args, preserve_newlines=args.in_place)
     if args.in_place and re.search(r"\[[A-Z][A-Z_]*_\d+\]", text):
         raise ValueError("Refusing to mask token-containing text in-place; restore it first")
     try:
@@ -298,7 +301,7 @@ def _cmd_unmask(args) -> None:
 
     vault_path = _resolve_vault_path(args.file, args.vault)
     _validate_paths(args.file, vault_path, args.in_place)
-    text = _get_text(args)
+    text = _get_text(args, preserve_newlines=args.in_place)
     vault = _load_vault(vault_path)
     unmasked = vault.restore_text(text)
 
