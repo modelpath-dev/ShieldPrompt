@@ -101,6 +101,18 @@ def test_positional_arg_fallback():
     assert "alice@test.com" in result
 
 
+def test_decorator_selects_named_keyword_only_message_after_positional_model():
+    @mask_pii(entities=["EMAIL_ADDRESS"], use_ner=False, param_name="message")
+    def echo(model, *, message):
+        assert model == "demo-model"
+        assert message == "To [EMAIL_ADDRESS_1]"
+        return message
+        
+    assert echo("demo-model", message="To alice@example.test") == (
+        "To alice@example.test"
+    )
+    
+    
 def test_sync_decorator_restores_caller_vault_when_function_raises():
     from shieldprompt.vault import Vault, get_vault, reset_vault, set_vault
 
