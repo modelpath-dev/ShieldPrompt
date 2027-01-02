@@ -36,6 +36,13 @@ def test_counter_increments():
     assert t2 == "[PERSON_2]"
 
 
+def test_reloaded_vault_reuses_existing_email_placeholder():
+    vault = Vault.from_dict({"[EMAIL_ADDRESS_7]": "first@example.test"})
+    assert vault.store("EMAIL_ADDRESS", "first@example.test") == "[EMAIL_ADDRESS_7]"
+    assert vault.mappings == {"[EMAIL_ADDRESS_7]": "first@example.test"}
+    assert vault.store("EMAIL_ADDRESS", "next@example.test") == "[EMAIL_ADDRESS_8]"
+
+
 def test_restore_text():
     vault = Vault()
     vault.store("PERSON", "Alice")
