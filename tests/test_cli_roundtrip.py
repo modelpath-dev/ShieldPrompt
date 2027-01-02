@@ -445,7 +445,13 @@ def test_map_help_warns_output_includes_original_values(monkeypatch, capsys):
     with pytest.raises(SystemExit) as excinfo:
         _run_cli(monkeypatch, "map", "--help")
     assert excinfo.value.code == 0
-    help_text = " ".join(capsys.readouterr().out.split())
+    captured = capsys.readouterr()
+    help_text = " ".join(captured.out.split())
+    assert captured.err == ""
+    assert "Overrides the default sidecar" in help_text
+    assert "for --file reply.txt, reply.txt.shieldprompt.vault.json" in help_text
+    assert "unless --vault is set" in help_text
+    assert "Required when not using --file" in help_text
     assert "includes original values even with --json" in help_text
     assert "keep it private" in help_text
 

@@ -194,8 +194,21 @@ def _build_parser(prog: str = "shieldprompt") -> argparse.ArgumentParser:
             "(includes original values; keep private)"
         ),
     )
-    map_p.add_argument("--file", "-f", help="Original file path (uses default sidecar vault)")
-    map_p.add_argument("--vault", "-v", help="Path to vault JSON file")
+    map_p.add_argument(
+        "--file", "-f",
+        help=(
+            "Original file path (for --file reply.txt, uses "
+            "reply.txt.shieldprompt.vault.json unless --vault is set)"
+        ),
+    )
+    map_p.add_argument(
+        "--vault", "-v",
+        help=(
+            "Path to vault JSON file. Overrides the default sidecar "
+            "(for --file reply.txt, reply.txt.shieldprompt.vault.json). "
+            "Required when not using --file."
+        ),
+    )
     map_p.add_argument(
         "--json",
         action="store_true",
