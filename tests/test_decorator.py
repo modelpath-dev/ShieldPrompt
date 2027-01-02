@@ -99,3 +99,26 @@ def test_positional_arg_fallback():
 
     result = echo("Email alice@test.com")
     assert "alice@test.com" in result
+
+
+def test_sync_decorator_restores_caller_vault_when_function_raises():
+    from shieldprompt.vault import Vault, get_vault, reset_vault, set_vault
+
+    outer = Vault()
+    assert outer.store("EMAIL_ADDRESS", "outer@example.test") == "[EMAIL_ADDRESS_1]"
+    token = set_vault(outer)
+    try:
+        @mask_pii(entities=["EMAIL_ADDRESS"], use_ner=False)
+        def fail(prompt: str) -> None:
+            assert prompt == "[EMAIL_ADDRESS_1]"
+            assert get_vault() is not outer
+            assert get_vault().restore("[EMAIL_ADDRESS_1]") == "inner@example.test"
+            raise RuntimeError("synthetic failure")
+
+        with pytest.raises(RuntimeError, match="synthetic failure"):
+            fail("inner@example.test")
+
+        assert get_vault() is outer
+        assert outer.mappings == {"[EMAIL_ADDRESS_1]": "outer@example.test"}
+    finally:
+        reset_vault(token)
