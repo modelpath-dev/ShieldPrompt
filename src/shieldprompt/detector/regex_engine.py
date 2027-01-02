@@ -166,6 +166,14 @@ def _gstin_check(gstin: str) -> bool:
     return gstin[14] == _GSTIN_ALPHABET[(36 - total % 36) % 36]
 
 
+# Used by URL_CREDENTIALS to tell a password from the text after a URL, such as the next field in
+# `http://localhost:3000|ann@example.com`. The email address may have other fields before it.
+_URL_HOST = r"(?:\[[0-9A-Fa-f:.]+\]|[\w.\-]+)"
+_THEN_EMAIL = (
+    r"(?:[^\s/?#@\"<>]*[,;|:='(\[{])?[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"
+)
+_NEXT_FIELD = rf"(?:[')\]}}]*[,;|]|'[:=)\]}}]){_THEN_EMAIL}"
+
 # Patterns: (entity_type, compiled_regex, validator_func_or_None)
 _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
     (
@@ -354,6 +362,22 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
         ),
         None,
     ),
+    (
+        # The `user:password` or `:password` part of a URL. The host and the path stay readable.
+        EntityType.URL_CREDENTIALS,
+        re.compile(
+            r"(?:(?P<quote>')[A-Za-z][A-Za-z0-9+.\-]*|[A-Za-z0-9+.\-])://(?:"
+            # Not credentials: a host and a port, or a quoted or piped URL, and then another field.
+            # An apostrophe is valid in a user name, so it only ends a URL that starts with one.
+            rf"(?(quote)(?!{_URL_HOST}'[,;:=)\]}}]{_THEN_EMAIL}))"
+            rf"(?!{_URL_HOST}(?::\d{{1,5}}|(?=[')\]}}]*\|)){_NEXT_FIELD})"
+            r"(?P<value>[^\s/?#:@\"<>\[]*:"
+            # Up to the last @ before the path, because people forget to escape one in a password.
+            # An @ before a host and another field ends the password earlier.
+            rf"(?:[^\s/?#@\"<>]|@(?!{_URL_HOST}(?::\d{{1,5}})?{_NEXT_FIELD}))+)(?=@))?"
+        ),
+        None,
+    ),
     # Conservatively cover common numeric birth dates even without a label.
     (
         EntityType.DATE_OF_BIRTH,
@@ -366,6 +390,21 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
         None,
     ),
 ]
+
+
+def _drop_emails_in_credentials(detections: list[Detection]) -> list[Detection]:
+    """`pass@db.example.com` in a URL looks like an email address and would hide the host."""
+    covered = {
+        index
+        for det in detections
+        if det.entity_type == EntityType.URL_CREDENTIALS
+        for index in range(det.start, det.end)
+    }
+    return [
+        det
+        for det in detections
+        if det.entity_type != EntityType.EMAIL_ADDRESS or det.start not in covered
+    ]
 
 
 class RegexDetector:
@@ -384,12 +423,16 @@ class RegexDetector:
             if self._entities is not None and entity_type not in self._entities:
                 continue
 
+            # A pattern that has to look at the text before a find names the find `value`.
+            group = "value" if "value" in pattern.groupindex else 0
             for match in pattern.finditer(search_text):
+                if match.group(group) is None:
+                    continue
                 # Store the original (un-normalized) substring so the vault
                 # round-trips what the user actually wrote.
-                start, end = offsets[match.start()][0], offsets[match.end() - 1][1]
+                start, end = offsets[match.start(group)][0], offsets[match.end(group) - 1][1]
                 value = text[start:end]
-                if validator and not validator(match.group()):
+                if validator and not validator(match.group(group)):
                     continue
                 detections.append(
                     Detection(
@@ -400,7 +443,7 @@ class RegexDetector:
                     )
                 )
 
-        return detections
+        return _drop_emails_in_credentials(detections)
 
 
 
