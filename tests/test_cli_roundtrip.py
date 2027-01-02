@@ -16,6 +16,46 @@ def _run_cli(monkeypatch, *argv):
     cli.main()
 
 
+@pytest.mark.parametrize("command", ["mask", "pii", "unmask", "retrace", "restore", "inspect"])
+@pytest.mark.parametrize("text", ["argument-fixture@example.test", ""], ids=["text", "empty-text"])
+def test_text_and_file_are_mutually_exclusive(tmp_path, monkeypatch, capsys, command, text):
+    source = tmp_path / "file-input-fixture.txt"
+    source.write_text("file-fixture@example.test")
+    vault = tmp_path / "existing-vault.json"
+    vault.write_text(json.dumps({"[EMAIL_ADDRESS_1]": "vault-fixture@example.test"}))
+    new_vault = tmp_path / "new-vault.json"
+    before = {path: path.read_bytes() for path in (source, vault)}
+
+    if command in {"mask", "pii"}:
+        extra = ["--no-ner", "--in-place", "--save-vault", str(new_vault)]
+    elif command == "inspect":
+        extra = ["--no-ner"]
+    else:
+        extra = ["--in-place", "--vault", str(vault)]
+
+    def unexpected_work(*args, **kwargs):
+        pytest.fail("ambiguous input must be rejected before reading or writing")
+
+    monkeypatch.setattr(cli, "_get_text", unexpected_work)
+    monkeypatch.setattr(cli, "_load_vault", unexpected_work)
+    monkeypatch.setattr(cli, "_atomic_write", unexpected_work)
+
+    with pytest.raises(SystemExit) as excinfo:
+        _run_cli(monkeypatch, command, text, "--file", str(source), *extra)
+
+    assert excinfo.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    error = captured.err.splitlines()[-1]
+    assert "text" in error and "--file" in error
+    for value in (text, str(source), str(vault), str(new_vault),
+                  "file-fixture@example.test", "vault-fixture@example.test"):
+        if value:
+            assert value not in captured.err
+    assert {path: path.read_bytes() for path in before} == before
+    assert set(tmp_path.iterdir()) == set(before)
+
+
 @pytest.mark.parametrize("short_command", [False, True], ids=["unmask", "retrace"])
 def test_unmask_help_explains_vault_selection(monkeypatch, capsys, short_command):
     with pytest.raises(SystemExit) as excinfo:

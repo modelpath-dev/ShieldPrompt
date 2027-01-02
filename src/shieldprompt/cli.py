@@ -229,6 +229,13 @@ def main(argv: list[str] | None = None, prog: str = "shieldprompt") -> None:
         "restore": "unmask",
     }.get(args.command, args.command)
 
+    if (
+        command in {"mask", "unmask", "inspect"}
+        and args.text is not None
+        and args.file is not None
+    ):
+        parser.error("provide either text or --file, not both")
+
     try:
         if command == "entities":
             _cmd_entities()

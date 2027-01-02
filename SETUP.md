@@ -142,6 +142,9 @@ Without the model, name, company and place detection stops with an error.
 Three commands are installed: `shieldprompt` (full), `pii` (shortcut for
 masking), `retrace` (shortcut for unmasking).
 
+For `mask`, `unmask`, and `inspect` (including aliases), provide either
+positional text or `--file`, not both. Omit both to read piped stdin.
+
 ```bash
 # --- masking ---
 pii "My email is alice@example.com"                    # one-liner
