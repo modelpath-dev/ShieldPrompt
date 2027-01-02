@@ -233,6 +233,8 @@ def _build_parser(prog: str = "shieldprompt") -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None, prog: str = "shieldprompt") -> None:
     parser = _build_parser(prog=prog)
     args = parser.parse_args(argv)
+    if getattr(args, "file", None) == "":
+        parser.error("--file/-f must not be empty")
     command = {
         "pii": "mask",
         "retrace": "unmask",
