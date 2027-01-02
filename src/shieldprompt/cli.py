@@ -111,7 +111,16 @@ def _build_parser(prog: str = "shieldprompt") -> argparse.ArgumentParser:
     sub.add_parser("entities", help="List names for mask --entities and their defaults")
 
     # --- mask ---
-    mask_p = sub.add_parser("mask", aliases=["pii"], help="Mask PII in text")
+    mask_p = sub.add_parser(
+        "mask",
+        aliases=["pii"],
+        help="Mask PII in text",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Example:\n"
+            "shieldprompt mask --no-ner --entities EMAIL_ADDRESS -- 'Email alice@example.test'"
+        ),
+    )
     # Short entry points prepend their subcommand before parsing options.
     mask_p.add_argument("--version", action="version", version=f"{prog} {__version__}")
     mask_p.add_argument("text", nargs="?", help="Text to mask (or pipe via stdin)")
@@ -121,7 +130,8 @@ def _build_parser(prog: str = "shieldprompt") -> argparse.ArgumentParser:
         help=(
             "Entity types to detect; replaces the default selection. "
             "To select both URL and email, use --entities URL EMAIL_ADDRESS. "
-            "Run shieldprompt entities for available types."
+            "Run shieldprompt entities for available types. "
+            "Place the text before --entities or after a -- separator."
         ),
     )
     mask_p.add_argument(

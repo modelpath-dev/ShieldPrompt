@@ -499,7 +499,11 @@ def test_mask_and_unmask_avoid_extra_trailing_newline(
 
 
 @pytest.mark.parametrize("entrypoint", ["mask", "pii"])
-def test_mask_help_explains_entity_selection_and_vault_privacy(monkeypatch, capsys, entrypoint):
+@pytest.mark.parametrize("columns", [60, 80, 120])
+def test_mask_help_explains_entity_selection_and_vault_privacy(
+    monkeypatch, capsys, entrypoint, columns
+):
+    monkeypatch.setenv("COLUMNS", str(columns))
     with pytest.raises(SystemExit) as excinfo:
         if entrypoint == "pii":
             monkeypatch.setattr("sys.argv", ["pii", "--help"])
@@ -507,14 +511,37 @@ def test_mask_help_explains_entity_selection_and_vault_privacy(monkeypatch, caps
         else:
             _run_cli(monkeypatch, "mask", "--help")
     assert excinfo.value.code == 0
-    help_text = " ".join(capsys.readouterr().out.split())
+    raw_help = capsys.readouterr().out
+    help_text = " ".join(raw_help.split())
     assert "replaces the default selection" in help_text
     assert "--entities URL EMAIL_ADDRESS" in help_text
     assert "shieldprompt entities" in help_text
+    assert "Place the text before --entities or after a -- separator" in help_text
+    assert (
+        "shieldprompt mask --no-ner --entities EMAIL_ADDRESS -- 'Email alice@example.test'"
+        in raw_help.splitlines()
+    )
     assert "notes.txt.shieldprompt.vault.json" in help_text
     assert "--save-vault" in help_text
     assert "original values in plaintext" in help_text
     assert "keep it private" in help_text
+
+
+@pytest.mark.parametrize("entrypoint", ["mask", "pii"])
+def test_mask_entities_positional_text_before_option_or_after_separator(
+    monkeypatch, capsys, entrypoint
+):
+    text = "Email alice@example.test"
+    options = ["--no-ner", "--entities", "EMAIL_ADDRESS"]
+    for args in ([text, *options], [*options, "--", text]):
+        if entrypoint == "pii":
+            monkeypatch.setattr("sys.argv", ["pii", *args])
+            cli.pii_main()
+        else:
+            _run_cli(monkeypatch, "mask", *args)
+        captured = capsys.readouterr()
+        assert captured.out == "Email [EMAIL_ADDRESS_1]\n"
+        assert captured.err == ""
 
 
 def test_inspect_help_warns_default_output_includes_matched_values(monkeypatch, capsys):
