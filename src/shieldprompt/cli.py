@@ -308,8 +308,8 @@ def _cmd_unmask(args) -> None:
 
     vault_path = _resolve_vault_path(args.file, args.vault)
     _validate_paths(args.file, vault_path, args.in_place)
-    text = _get_text(args)
     vault = _load_vault(vault_path)
+    text = _get_text(args)
     unmasked = vault.restore_text(text)
 
     if args.in_place:

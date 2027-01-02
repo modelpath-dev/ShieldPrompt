@@ -95,6 +95,52 @@ def test_mask_valid_entity_consumes_and_masks_piped_input(monkeypatch, capsys):
     assert capsys.readouterr().out == "Contact [EMAIL_ADDRESS_1] today\n"
 
 
+@pytest.mark.parametrize(
+    ("contents", "error"),
+    [
+        (None, "vault.json"),
+        ("{", "Expecting property name"),
+        ("[]", "Vault mappings must be a dictionary"),
+    ],
+    ids=["missing", "malformed-json", "invalid-mappings"],
+)
+def test_unmask_invalid_vault_leaves_piped_input_unread(
+    tmp_path, monkeypatch, capsys, contents, error
+):
+    vault_path = tmp_path / "vault.json"
+    if contents is not None:
+        vault_path.write_text(contents)
+    stream = io.StringIO("[EMAIL_ADDRESS_1]\n")
+    monkeypatch.setattr("sys.stdin", stream)
+
+    with pytest.raises(SystemExit) as excinfo:
+        _run_cli(monkeypatch, "unmask", "--vault", str(vault_path))
+
+    captured = capsys.readouterr()
+    assert excinfo.value.code == 1
+    assert captured.out == ""
+    assert captured.err.startswith("Error: ")
+    assert error in captured.err
+    assert stream.tell() == 0
+
+
+def test_unmask_valid_vault_consumes_and_restores_piped_input(
+    tmp_path, monkeypatch, capsys
+):
+    vault_path = tmp_path / "vault.json"
+    vault_path.write_text(json.dumps({"[EMAIL_ADDRESS_1]": "alice@example.com"}))
+    text = "[EMAIL_ADDRESS_1]\n"
+    stream = io.StringIO(text)
+    monkeypatch.setattr("sys.stdin", stream)
+
+    _run_cli(monkeypatch, "unmask", "--vault", str(vault_path))
+
+    captured = capsys.readouterr()
+    assert stream.tell() == len(text)
+    assert captured.out == "alice@example.com\n"
+    assert captured.err == ""
+
+
 def test_mask_valid_entity_name_still_masks(monkeypatch, capsys):
     _run_cli(
         monkeypatch,
