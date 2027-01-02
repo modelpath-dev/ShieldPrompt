@@ -499,3 +499,17 @@ def test_map_json_prefers_explicit_vault_over_sidecar(tmp_path, monkeypatch, cap
     assert json.loads(out) == {"[EMAIL_ADDRESS_1]": "second@example.test"}
     assert err == ""
     assert {path: path.read_bytes() for path in before} == before
+
+
+@pytest.mark.parametrize("command", ["mask", "pii", "unmask", "retrace", "restore", "inspect", "map"])
+@pytest.mark.parametrize("flag", ["--file", "-f"])
+def test_empty_file_option_is_rejected_before_reading_stdin(monkeypatch, capsys, command, flag):
+    stdin = io.StringIO("To alice@example.test\n")
+    monkeypatch.setattr("sys.stdin", stdin)
+    with pytest.raises(SystemExit) as excinfo:
+        _run_cli(monkeypatch, command, flag, "")
+    assert excinfo.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "--file/-f" in captured.err
+    assert stdin.tell() == 0
