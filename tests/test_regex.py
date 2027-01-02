@@ -247,12 +247,25 @@ def test_phone_not_matched_inside_identifiers(text):
         ("415-555-1234x12", "415-555-1234"),
         ("Phone415-555-1234Email", "415-555-1234"),
         ("Tel4155551234Now", "4155551234"),
-        ("Mobile९८७६५४३२१०Email", "९८७६५४३२१०"),
+        ("Phone९८७६५४३२१०Now", "९८७६५४३२१०"),
     ],
 )
 def test_phone_still_matched_next_to_letters(text, expected):
     detector = RegexDetector(entities={EntityType.PHONE_NUMBER})
     assert [d.value for d in detector.detect(text)] == [expected]
+
+
+def test_hindi_digits_aadhaar_and_ipv4():
+    from shieldprompt import Shield
+
+    shield = Shield(use_ner=False)
+    for text in (
+        "आधार २३४१ २३४१ २३४६",
+        "पता १९२.१६८.१.१ है",
+    ):
+        masked = shield.mask(text)
+        assert masked != text
+        assert shield.unmask(masked) == text
 
 
 def test_url_detection():

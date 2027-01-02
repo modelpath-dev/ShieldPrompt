@@ -33,6 +33,8 @@ def _normalize_with_offsets(text: str):
                 ch = "-"
             elif ch in _SPACE_CHARS:
                 ch = " "
+            elif ch.isdecimal():
+                ch = str(int(ch))
             chars.append(ch)
             offsets.append((index, index + 1))
     return "".join(chars), offsets
